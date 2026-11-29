@@ -15,7 +15,7 @@ Projet du cours d'Angular · M1 MIAGE 2026-2027 · nom du produit provisoire
 ![three.js](https://img.shields.io/badge/three.js-0.187-000?logo=threedotjs&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-392%20OK-2ea44f)
 
-<img src="screenshots/readme/lecteur-3d.jpg" alt="Gran Turismo démarre sur la télé cathodique du salon 3D, la console et la manette posées sur la table basse" />
+<img src="screenshots/readme/lecteur-3d.jpg" alt="Une course de Gran Turismo sur la télé cathodique du salon 3D, la console et la manette posées sur la table basse" />
 
 </div>
 

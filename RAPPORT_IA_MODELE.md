@@ -505,3 +505,5 @@ Passe de finition UI (`/impeccable`) dans la direction « Le Boîtier » et corr
 - Captures prises avec Playwright en 1440x900 (x2), thème sombre et clair, plus une en mobile.
 - Problème : dans le salon 3D la télé restait noire ou avec de la neige alors que le jeu tournait (en 2D on voyait l'intro). En mode headless l'image du jeu n'arrive pas à la texture de la télé. Refait avec un vrai Chrome dont la fenêtre est placée hors de l'écran, et là le logo PlayStation s'affiche sur la télé.
 - README refait : présentation, captures par partie de l'app, démarrage Docker et sans Docker, schéma de l'architecture, tests, limites, liens vers tous les documents.
+
+"ça c'est un bon screenshot" (avec une capture faite à la main d'une course de Gran Turismo dans le salon 3D) → elle remplace l'image du haut du README et celle de la partie Lecteur.
