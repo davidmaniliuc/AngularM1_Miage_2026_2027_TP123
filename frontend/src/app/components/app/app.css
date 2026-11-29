@@ -23,15 +23,17 @@
 }
 
 .logo {
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: 12px;
-  padding: 0 6px 26px;
+  padding: 2px 6px 30px;
   color: var(--gpc-spine-ink);
   text-decoration: none;
 }
-.mark { display: block; width: 34px; height: 34px; }
+.mark { display: block; flex: none; width: 38px; height: 38px; }
 .mark svg { display: block; width: 100%; height: 100%; }
-.brand { font-size: 17px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; }
+.brand { display: grid; gap: 3px; font-size: 25px; font-weight: 800; line-height: 1; letter-spacing: -0.035em; }
+.tagline { color: var(--gpc-spine-ink-soft); font-family: var(--gpc-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
 
 nav { display: flex; flex: 1; flex-direction: column; gap: 2px; }
 nav > a {

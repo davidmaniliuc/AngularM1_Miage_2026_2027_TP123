@@ -511,3 +511,6 @@ Passe de finition UI (`/impeccable`) dans la direction « Le Boîtier » et corr
 "par contre je veux mettre un vrai nom pourb l'appli pas garde guitar practice"
 - L'agent a demandé quel nom, avec quatre idées (Le Salon, CRT Club, Disc Night, Cathode) → "Cathode".
 - Renommé partout où ça se voit : titre de l'onglet, barre latérale, README, DESIGN.md, PRODUCT.md, message de démarrage de l'API. Gardé l'ancien nom de la base (`guitar-practice-cloud`) et des conteneurs (`gpc-`), sinon on perdait les données existantes. ATLAS_SETUP.md est le document du prof, pas touché.
+
+"ici le header et tout pas bien ça fait pas trop hero/titre de web app" (capture du haut de la barre latérale : le logo au-dessus, « Cathode » en petit dessous)
+- Logo et nom mis côte à côte, nom en gros (25 px, gras, serré), et une petite ligne « PS1 · musique » en mono dessous. Au premier essai la petite ligne passait sur deux lignes, raccourcie.
