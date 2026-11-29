@@ -394,4 +394,32 @@ describe('room life', () => {
     });
     expect(levels[0]).toBeGreaterThan(levels[1] * 4);
   });
+
+  it('drifts the distant airplane and holds it still under reduced motion', () => {
+    const buildPlane = () => {
+      const root = build();
+      const plane = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15),
+        new THREE.MeshStandardMaterial({ emissive: 0xffe8cc }),
+      );
+      plane.name = 'Outside_Airplane';
+      root.add(plane);
+      return { root, plane };
+    };
+    const moving = buildPlane();
+    const lifeA = createRoomLife(moving.root, { ...options, reducedMotion: false });
+    lifeA.update(1, new Date());
+    const z1 = moving.plane.position.z;
+    lifeA.update(10, new Date());
+    expect(moving.plane.position.z).not.toBeCloseTo(z1, 2);
+    lifeA.dispose();
+
+    const still = buildPlane();
+    const lifeB = createRoomLife(still.root, { ...options, reducedMotion: true });
+    lifeB.update(1, new Date());
+    const zs1 = still.plane.position.z;
+    lifeB.update(10, new Date());
+    expect(still.plane.position.z).toBeCloseTo(zs1, 6);
+    lifeB.dispose();
+  });
 });

@@ -10,12 +10,12 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-# ---------------------------------------------------------------- console + controller on the rug
+# ---------------------------------------------------------------- console + controller on the coffee table
 
 console = OBJ["PS1_Console"]
-console.location = (-0.12, -0.02, RUG_TOP)
+console.location = (-0.16, -0.68, TABLE_H)
 console.rotation_mode = "XYZ"
-console.rotation_euler = (0, 0, math.radians(6))
+console.rotation_euler = (0, 0, math.radians(7))
 
 # the base model's flat discs and panels sit inside the new shell
 for n in ("Ctrl_DPadDish", "Ctrl_PodFace_L", "Ctrl_PodFace_R", "Ctrl_PodTrim_L", "Ctrl_PodTrim_R",
@@ -36,15 +36,15 @@ PAD = SimpleNamespace(
     grip_w=(0.0185, 0.014), grip_h=(0.0118, 0.0108), grip_tip_round=0.013, grip_drop=0.014,
     shoulder_w=0.04, shoulder_y=(0.026, 0.0485), shoulder_z=(0.0058, 0.0268),
     grommet_y=0.046,
-    # the drooping grips lift the front: lying on the rug, the pad rests on its grip tips and back edge
+    # the drooping grips lift the front: lying on the table, the pad rests on its grip tips and back edge
     rest_tilt=math.radians(-7),
 )
 SEG = 72
 
 pad = OBJ["PS1_Controller"]
-pad.location = (0.2, -0.46, RUG_TOP)
+pad.location = (0.06, -0.95, TABLE_H)
 pad.rotation_mode = "XYZ"
-pad.rotation_euler = (PAD.rest_tilt, 0, math.radians(-14))
+pad.rotation_euler = (PAD.rest_tilt, 0, math.radians(-12))
 
 
 def _lathe(name, profile, cx, cy, mat, seg=SEG):
@@ -215,21 +215,46 @@ grommet.location.y = PAD.grommet_y
 
 bpy.context.view_layer.update()
 lowest = min((o.matrix_world @ v.co).z for o in pad.children if o.name.startswith("Ctrl_") for v in o.data.vertices)
-pad.location.z += RUG_TOP + 0.0002 - lowest
+pad.location.z += TABLE_H + 0.0003 - lowest
 
-# controller cable: from the grommet on the pad's back edge, across the rug, into port 1
+# controller cable: from the grommet on the pad's back edge, cleanly across the tabletop into port 1
 bpy.context.view_layer.update()
 g = world(pad, (0, PAD.grommet_y + 0.007, grommet.location.z))
 plug = world(console, (-0.058, -0.134, 0.02))
-cz = RUG_TOP + 0.0025
+cz = TABLE_H + 0.0024
 tube("PS1_ControllerCable", [
-    g, world(pad, (0.004, PAD.grommet_y + 0.03, 0)).to_2d().to_3d() + Vector((0, 0, cz)),
-    Vector((g.x + 0.09, g.y + 0.1, cz)), Vector((g.x - 0.02, g.y + 0.22, cz)),
-    Vector((plug.x + 0.07, plug.y - 0.09, cz)), Vector((plug.x + 0.005, plug.y - 0.035, cz + 0.004)), plug,
+    g,
+    world(pad, (0.004, PAD.grommet_y + 0.028, 0)).to_2d().to_3d() + Vector((0, 0, cz)),
+    Vector((g.x + 0.055, g.y + 0.065, cz)),
+    Vector((plug.x + 0.09, plug.y - 0.075, cz)),
+    Vector((plug.x + 0.015, plug.y - 0.032, cz + 0.004)),
+    plug,
 ], 0.0021, M["cable"])
-# AV cable from the console's back, under the cabinet
+
+# AV cable: exits console rear, drapes cleanly off coffee table back edge, rests ON TOP of rug & oak floor
 rear = world(console, (0.03, 0.096, 0.022))
-tube("PS1_AVCable", [
-    rear, rear + Vector((0.005, 0.04, -0.012)), Vector((rear.x + 0.05, cab_front - 0.12, RUG_TOP + 0.003)),
-    Vector((rear.x + 0.12, cab_front + 0.05, 0.004)), Vector((rear.x + 0.16, CAB_Y + 0.15, 0.004)),
-], 0.0024, M["cable"])
+table_back_y = TABLE_CY + TABLE_D / 2
+rug_back_y = RUG_CY + RUG_D / 2
+av_r = 0.0024
+av_cable = tube("PS1_AVCable", [
+    rear,
+    Vector((rear.x + 0.01, rear.y + 0.042, TABLE_H + 0.006)),
+    Vector((rear.x + 0.02, table_back_y + 0.008, TABLE_H + 0.002)),
+    Vector((rear.x + 0.028, table_back_y + 0.028, TABLE_H - 0.045)),
+    Vector((rear.x + 0.040, table_back_y + 0.062, TABLE_H * 0.38)),
+    Vector((rear.x + 0.052, table_back_y + 0.115, RUG_TOP + 0.026)),
+    Vector((rear.x + 0.062, table_back_y + 0.175, RUG_TOP + av_r + 0.001)),
+    Vector((rear.x + 0.075, rug_back_y - 0.065, RUG_TOP + av_r + 0.001)),
+    Vector((rear.x + 0.082, rug_back_y - 0.008, RUG_TOP + av_r + 0.001)),
+    Vector((rear.x + 0.090, rug_back_y + 0.028, av_r + 0.0012)),
+    Vector((rear.x + 0.110, cab_front - 0.08, av_r + 0.0012)),
+    Vector((rear.x + 0.135, cab_front + 0.05, av_r + 0.0012)),
+    Vector((rear.x + 0.165, CAB_Y + 0.15, av_r + 0.0012)),
+], av_r, M["cable"], res=16)
+
+# Guarantee zero spline overshoot below the rug or oak floor
+for v in av_cable.data.vertices:
+    floor_z = (RUG_TOP + 0.0005) if (RUG_CY - RUG_D / 2 <= v.co.y <= rug_back_y + 0.004 and abs(v.co.x - RUG_CX) <= RUG_W / 2) else 0.0005
+    if v.co.z < floor_z:
+        v.co.z = floor_z
+av_cable.data.update()

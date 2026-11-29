@@ -174,6 +174,8 @@ export class Ps1Scene3dComponent {
   private screenMaterial?: THREE.ShaderMaterial;
   private screenLight?: THREE.PointLight;
   private lampLight?: THREE.PointLight;
+  private floorLampLight?: THREE.PointLight;
+  private windowLight?: THREE.PointLight;
   private moonLight?: THREE.DirectionalLight;
   private displayCanvas?: HTMLCanvasElement;
   private displayCtx?: CanvasRenderingContext2D;
@@ -285,7 +287,7 @@ export class Ps1Scene3dComponent {
     renderer.setSize(width, height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.06;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
@@ -297,7 +299,7 @@ export class Ps1Scene3dComponent {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#0b0b0c');
-    scene.fog = new THREE.Fog('#0b0b0c', 5, 14);
+    scene.fog = new THREE.Fog('#0b0b0c', 6, 16);
     this.scene = scene;
 
     // Subtle studio reflections via RoomEnvironment (no external HDRI required)
@@ -305,7 +307,7 @@ export class Ps1Scene3dComponent {
     const envScene = new RoomEnvironment();
     this.envTarget = pmrem.fromScene(envScene, 0.04);
     scene.environment = this.envTarget.texture;
-    scene.environmentIntensity = 0.12;
+    scene.environmentIntensity = 0.2;
     envScene.dispose();
     pmrem.dispose();
 
@@ -320,35 +322,49 @@ export class Ps1Scene3dComponent {
     controls.dampingFactor = 0.08;
     controls.enablePan = false;
     controls.minDistance = 0.4;
-    controls.maxDistance = 2.6;
-    controls.minAzimuthAngle = -Math.PI * 0.45;
-    controls.maxAzimuthAngle = Math.PI * 0.45;
-    controls.minPolarAngle = Math.PI * 0.18;
-    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.maxDistance = 3.0;
+    controls.minAzimuthAngle = -Math.PI * 0.92;
+    controls.maxAzimuthAngle = Math.PI * 0.92;
+    controls.minPolarAngle = Math.PI * 0.16;
+    controls.maxPolarAngle = Math.PI * 0.48;
     controls.update();
     this.controls = controls;
 
-    // Night living room: faint ambient, warm table lamp, cool moonlight, CRT bounce
-    scene.add(new THREE.HemisphereLight(0x8d9bc4, 0x1a1512, 0.14));
+    // Cozy 90s night living room: soft sky/floor hemisphere, warm table lamp, warm corner floor lamp,
+    // cool moonlight spill from the window, and dynamic CRT screen bounce.
+    scene.add(new THREE.HemisphereLight(0x7c8eb8, 0x261d15, 0.28));
 
-    const lamp = new THREE.PointLight(0xffb36b, 3.2, 7, 2);
-    lamp.position.set(-1, 1, 0);
+    const lamp = new THREE.PointLight(0xffb46a, 2.35, 6.5, 1.85);
+    lamp.position.set(-0.52, 0.84, -0.52);
     lamp.castShadow = true;
-    lamp.shadow.mapSize.set(1024, 1024);
-    lamp.shadow.camera.near = 0.05;
-    lamp.shadow.camera.far = 8;
-    lamp.shadow.bias = -0.0008;
-    lamp.shadow.normalBias = 0.02;
+    lamp.shadow.mapSize.set(2048, 2048);
+    lamp.shadow.radius = 5;
+    lamp.shadow.camera.near = 0.08;
+    lamp.shadow.camera.far = 7;
+    lamp.shadow.bias = -0.0005;
+    lamp.shadow.normalBias = 0.025;
     scene.add(lamp);
     this.lampLight = lamp;
 
-    const moon = new THREE.DirectionalLight(0x7f9ae0, 0.35);
+    // Warm standing floor lamp fill on the right side (eliminates harsh dark shadow slice across wall & sofa)
+    const floorLamp = new THREE.PointLight(0xffb064, 2.2, 7.5, 1.7);
+    floorLamp.position.set(1.88, 1.48, 1.68);
+    scene.add(floorLamp);
+    this.floorLampLight = floorLamp;
+
+    // Cool moonlight spill just inside the window opening
+    const windowLight = new THREE.PointLight(0x6b8fd8, 0.95, 5.2, 1.8);
+    windowLight.position.set(-1.6, 1.38, 0.82);
+    scene.add(windowLight);
+    this.windowLight = windowLight;
+
+    const moon = new THREE.DirectionalLight(0x7f9ae0, 0.28);
     moon.position.set(-2, 2, -1);
     scene.add(moon, moon.target);
     this.moonLight = moon;
 
     // Dynamic bounce light from the CRT glass (repositioned once the model is loaded)
-    const screenLight = new THREE.PointLight(0x6688cc, 0.55, 3.2, 1.6);
+    const screenLight = new THREE.PointLight(0x6688cc, 0.6, 3.4, 1.6);
     screenLight.position.set(0, 0.5, 0.4);
     scene.add(screenLight);
     this.screenLight = screenLight;
@@ -512,9 +528,10 @@ export class Ps1Scene3dComponent {
       if (obj instanceof THREE.Mesh) {
         const isRoom = obj.name.startsWith('Room_');
         const isScreen = obj.name === 'CRT_Screen';
-        // The lamp shade surrounds the point light, so it must not block it
-        obj.castShadow = !isRoom && !isScreen && obj.name !== 'Lamp_Shade';
-        obj.receiveShadow = !isScreen;
+        const isLampShade = obj.name === 'Lamp_Shade' || obj.name === 'FloorLamp_Shade';
+        // Lamp shades surround their point lights, so they must not block them
+        obj.castShadow = !isRoom && !isScreen && !isLampShade && obj.name !== 'Window_Glass';
+        obj.receiveShadow = !isScreen && obj.name !== 'Window_Glass';
 
         if (isScreen && this.screenMaterial) {
           // Dispose placeholder screen material from GLB before applying live CRT shader
@@ -549,10 +566,12 @@ export class Ps1Scene3dComponent {
     const heroBox = new THREE.Box3();
     let screen: THREE.Mesh | undefined;
     let shade: THREE.Object3D | undefined;
+    let floorShade: THREE.Object3D | undefined;
     let glass: THREE.Object3D | undefined;
     root.traverse((obj) => {
       if (obj.name === 'CRT_Screen' && obj instanceof THREE.Mesh) screen = obj;
       else if (obj.name === 'Lamp_Shade') shade ??= obj;
+      else if (obj.name === 'FloorLamp_Shade') floorShade ??= obj;
       else if (obj.name === 'Window_Glass') glass ??= obj;
       // The hero shot frames the playing setup only (TV, console, pad), not the decor around it
       if (obj instanceof THREE.Mesh && HERO_SUBJECT.test(obj.name)) heroBox.expandByObject(obj);
@@ -563,14 +582,31 @@ export class Ps1Scene3dComponent {
 
     if (shade && this.lampLight) {
       new THREE.Box3().setFromObject(shade).getCenter(this.lampLight.position);
+      // Lift & bring slightly forward so the TV never casts a razor-sharp diagonal shadow cut on the wall
+      this.lampLight.position.y += 0.04;
+      this.lampLight.position.z += 0.05;
     } else if (this.lampLight) {
       this.lampLight.position.set(box.min.x + 0.5, box.min.y + 1.0, box.min.z + 0.5);
     }
 
+    if (floorShade && this.floorLampLight) {
+      new THREE.Box3().setFromObject(floorShade).getCenter(this.floorLampLight.position);
+    }
+
     const roomCenter = box.getCenter(new THREE.Vector3());
-    if (this.moonLight) {
-      if (glass) new THREE.Box3().setFromObject(glass).getCenter(this.moonLight.position);
-      else this.moonLight.position.set(box.min.x, box.max.y, box.min.z);
+    if (glass) {
+      const glassCenter = new THREE.Box3().setFromObject(glass).getCenter(new THREE.Vector3());
+      if (this.windowLight) {
+        this.windowLight.position.copy(glassCenter);
+        this.windowLight.position.x += 0.42;
+      }
+      if (this.moonLight) {
+        this.moonLight.position.copy(glassCenter);
+        this.moonLight.target.position.copy(roomCenter);
+        this.moonLight.target.position.y = box.min.y;
+      }
+    } else if (this.moonLight) {
+      this.moonLight.position.set(box.min.x, box.max.y, box.min.z);
       this.moonLight.target.position.copy(roomCenter);
       this.moonLight.target.position.y = box.min.y;
     }
@@ -625,13 +661,13 @@ export class Ps1Scene3dComponent {
   private computeHeroPose(box: THREE.Box3): CameraPose {
     const size = box.getSize(new THREE.Vector3());
     const target = box.getCenter(new THREE.Vector3());
-    target.y -= size.y * 0.12;
-    // Three-quarter view from the sofa: toward the front (+z), a little to the right, raised
-    const dir = new THREE.Vector3(0.3, 0, 1).normalize();
+    target.y = Math.max(0.48, target.y - size.y * 0.16);
+    // Seated POV from the sofa: gently right-of-center, clear above the sofa back, framing TV + coffee table + PS1
+    const dir = new THREE.Vector3(0.24, 0, 1).normalize();
     const halfTan = Math.tan((CAMERA_FOV * Math.PI) / 360);
-    const dist = THREE.MathUtils.clamp((Math.max(size.x, size.y * 1.4) / 2 / halfTan) * 1.05, 1.1, 2.4);
+    const dist = THREE.MathUtils.clamp((Math.max(size.x, size.y * 1.45, size.z * 0.82) / 2 / halfTan) * 1.06, 1.5, 2.45);
     const pos = target.clone().addScaledVector(dir, dist);
-    pos.y = Math.max(0.75, box.min.y + 0.75);
+    pos.y = Math.max(1.12, box.min.y + 0.80);
     return { pos, target };
   }
 
@@ -691,6 +727,8 @@ export class Ps1Scene3dComponent {
     this.displayCtx = undefined;
     this.lampLight?.shadow.dispose();
     this.lampLight = undefined;
+    this.floorLampLight = undefined;
+    this.windowLight = undefined;
     this.moonLight = undefined;
     this.screenLight = undefined;
     this.screenMaterial?.dispose();
