@@ -499,3 +499,30 @@ Passe de finition UI (`/impeccable`) dans la direction « Le Boîtier » et corr
 - Vérifié en vrai sur l'API avec deux comptes de test : publication refusée sans la case, la copie de Bob lit le disque, Bob ne voit pas les signalements (403), le compte de démo retire la fiche et le disque de Bob répond 404. Comptes de test supprimés après.
 - Problème : l'onglet Catalogue n'apparaissait pas dans le navigateur. Le conteneur Docker du front montait encore `frontend-starter` (créé avant le renommage en `frontend`), donc il servait du vieux code. Recréé avec `docker compose up -d --force-recreate frontend`.
 - Problème : l'icône du signalement s'affichait comme un « F ». Les icônes Material sont chargées en sous-ensemble dans `index.html`, il manquait `flag`, `library_add`, `check_circle` et `open_in_new`. Même souci que `image_search` la dernière fois.
+
+"oui go et pour les autrs choses a atjouter?" → PR #30 ouverte. L'agent a reproposé des idées sur le lecteur (vraie manette, jeux multi-disques, avance rapide, sauvegardes avec image) puis "en fait non juste on passe au rendu genre beau readme avec des screenshots et tout pour la présantation tu peux tout généer?"
+- Le compte de démo n'avait plus qu'un jeu et des musiques du commerce, pas terrible pour un README public. Au lieu de toucher à nos données, l'agent a lancé une deuxième API et un deuxième front à côté (ports 3100 et 4300, base `gpc-readme`) avec les 9 homebrews de démo, un compte « Camille » qui publie quatre homebrews fictifs dans le catalogue, un signalement de « Bob », et des pistes faites à partir des MP3 de test avec les pochettes de démo dedans (ffmpeg).
+- Captures prises avec Playwright en 1440x900 (x2), thème sombre et clair, plus une en mobile.
+- Problème : dans le salon 3D la télé restait noire ou avec de la neige alors que le jeu tournait (en 2D on voyait l'intro). En mode headless l'image du jeu n'arrive pas à la texture de la télé. Refait avec un vrai Chrome dont la fenêtre est placée hors de l'écran, et là le logo PlayStation s'affiche sur la télé.
+- README refait : présentation, captures par partie de l'app, démarrage Docker et sans Docker, schéma de l'architecture, tests, limites, liens vers tous les documents.
+
+"ça c'est un bon screenshot" (avec une capture faite à la main d'une course de Gran Turismo dans le salon 3D) → elle remplace l'image du haut du README et celle de la partie Lecteur.
+
+"par contre je veux mettre un vrai nom pourb l'appli pas garde guitar practice"
+- L'agent a demandé quel nom, avec quatre idées (Le Salon, CRT Club, Disc Night, Cathode) → "Cathode".
+- Renommé partout où ça se voit : titre de l'onglet, barre latérale, README, DESIGN.md, PRODUCT.md, message de démarrage de l'API. Gardé l'ancien nom de la base (`guitar-practice-cloud`) et des conteneurs (`gpc-`), sinon on perdait les données existantes. ATLAS_SETUP.md est le document du prof, pas touché.
+
+"ici le header et tout pas bien ça fait pas trop hero/titre de web app" (capture du haut de la barre latérale : le logo au-dessus, « Cathode » en petit dessous)
+- Logo et nom mis côte à côte, nom en gros (25 px, gras, serré), et une petite ligne « PS1 · musique » en mono dessous. Au premier essai la petite ligne passait sur deux lignes, raccourcie.
+
+"PS1 · musique
+ça fait vrm trop ia" → petite ligne enlevée, il reste juste le logo et « Cathode ».
+
+"pour e screensot et reait tt es screesots avec e nouveu titre et update e readme et met des vraies cover de jeux dans les screenshots" (avec une nouvelle capture du salon 3D, le nouvel en-tête dessus)
+- Sa capture devient l'image du haut du README.
+- Toutes les autres captures refaites sur l'instance à part, avec « Cathode » dans la barre latérale.
+- Vraies pochettes : les homebrews de démo enlevés de la bibliothèque, remplacés par 14 vrais jeux PS1 (FF7, Crash, Spyro, MGS, Tekken 3…) saisis juste avec leur numéro de série. C'est l'app elle-même qui va chercher la pochette (#27), les 14 l'ont trouvée.
+- Le catalogue public garde les homebrews fictifs : y mettre FF7 ou MGS voudrait dire qu'on partage des jeux du commerce.
+- Problème : la capture de publication montrait Gran Turismo publié « sous licence CC BY », ce qui est faux. Refaite avec un homebrew du compte de Camille.
+- Problème : l'API isolée n'arrivait pas à joindre MongoDB sur 127.0.0.1 (OrbStack fermait la connexion), passée par `gpc-mongo.orb.local`.
+- Note en bas du README mise à jour : vraies pochettes, seul Gran Turismo a un vrai disque, catalogue fictif.

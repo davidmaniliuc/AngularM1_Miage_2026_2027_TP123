@@ -1,5 +1,5 @@
 ---
-name: Guitar Practice Cloud (nom provisoire)
+name: Cathode
 description: Your shelf of PS1 cases. A black case spine holds the app, every game and album is a jewel case.
 colors:
   boitier: "light-dark(#e2e4e8, #141518)"
@@ -136,7 +136,7 @@ components:
     width: "520px"
 ---
 
-# Design System: Guitar Practice Cloud (nom provisoire)
+# Design System: Cathode
 
 ## Overview
 

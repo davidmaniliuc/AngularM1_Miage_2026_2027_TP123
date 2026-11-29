@@ -40,7 +40,7 @@ A student project that grew from the required guitar-practice audio app into a p
 - Music: oriented toward game soundtracks, but any music is accepted. No link between tracks and games for now.
 - Private by default: tracks are private unless set public; games and discs are visible only to their owner; BIOS always private.
 - No game or BIOS file is committed to the repo; test discs are built in memory.
-- Open: the product name. "Guitar Practice Cloud" no longer fits and will change; the new name is not decided yet.
+- Name: Cathode (the tube of an old CRT TV). It replaces "Guitar Practice Cloud", which no longer fit. Database and container names keep the old `guitar-practice-cloud` / `gpc-` prefix so existing data is not lost.
 
 ## Brand Commitments
 
