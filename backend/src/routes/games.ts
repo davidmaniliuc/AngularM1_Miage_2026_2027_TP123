@@ -15,9 +15,16 @@ import {
   type GameDoc,
   type GameMethods,
 } from "../models/Game";
+import {
+  CatalogGame,
+  MAX_RIGHTS_SOURCE_LENGTH,
+  MIN_RIGHTS_SOURCE_LENGTH,
+} from "../models/CatalogGame";
+import { User } from "../models/User";
 import { coverPath, removeCover, saveCover } from "../lib/covers";
+import { catalogFilePath } from "../lib/catalog";
 import { fetchRemoteCover, type RemoteCoverFailure } from "../lib/remote-cover";
-import { TooLargeError, discardFiles, writeStream } from "../lib/uploads";
+import { TooLargeError, discardFiles, linkOrCopy, writeStream } from "../lib/uploads";
 import { Ps1Error, checkCue, identifyDiscFile, ps1Message } from "../lib/ps1";
 import { GAMES_DIR, MAX_GAME_SIZE } from "../config";
 import { discardSaves } from "./saves";
@@ -528,7 +535,7 @@ gamesRoutes.get("/:id/community", async (c) => {
   return c.json({ serial: game.serial ?? null, ...counts, total: counts.tested + counts.issues + counts.broken });
 });
 
-/** Envoie l'image disque d'un de mes jeux. */
+/** Envoie l'image disque d'un de mes jeux (propre ou copiée depuis le catalogue). */
 gamesRoutes.get("/:id/disc", async (c) => {
   const { sub } = c.get("auth");
   const id = c.req.param("id");
@@ -536,9 +543,24 @@ gamesRoutes.get("/:id/disc", async (c) => {
   if (!mongoose.isValidObjectId(id)) throw missing();
 
   const game = await Game.findOne({ _id: id, ownerId: sub }).select("+discStoredName");
-  if (!game?.discStoredName) throw missing();
+  if (!game) throw missing();
 
-  const file = Bun.file(discPath(game.discStoredName));
+  let filePath: string | null = null;
+  let fileName = game.discName ?? "disc";
+
+  if (game.discStoredName) {
+    filePath = discPath(game.discStoredName);
+  } else if (game.catalogId) {
+    const entry = await CatalogGame.findOne({ _id: game.catalogId, status: "published" }).select("+discStoredName");
+    if (entry?.discStoredName) {
+      filePath = catalogFilePath(entry.discStoredName);
+      fileName = game.discName ?? entry.discName ?? "disc";
+    }
+  }
+
+  if (!filePath) throw missing();
+
+  const file = Bun.file(filePath);
   if (!(await file.exists())) {
     console.error(`[games] Image absente du disque pour le jeu ${game.id}`);
     throw missing();
@@ -547,9 +569,117 @@ gamesRoutes.get("/:id/disc", async (c) => {
   console.log(`[games] Image envoyée : ${game.id}`);
   c.header("Content-Type", "application/octet-stream");
   c.header("Content-Length", String(file.size));
-  c.header("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(game.discName ?? "disc")}`);
+  c.header("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`);
   c.header("Cache-Control", "private, no-store");
   return c.body(file.stream());
+});
+
+/**
+ * Publie un de mes jeux dans le catalogue public, avec déclaration de droits.
+ * L'image disque et la pochette sont copiées (ou liées physiquement) dans le
+ * dossier du catalogue : supprimer le jeu source ne casse pas la fiche.
+ */
+gamesRoutes.post("/:id/publish", async (c) => {
+  const { sub } = c.get("auth");
+  const id = c.req.param("id");
+  if (!mongoose.isValidObjectId(id)) throw notFound();
+
+  const game = await Game.findOne({ _id: id, ownerId: sub }).select("+coverStoredName +discStoredName");
+  if (!game) throw notFound();
+
+  const body: unknown = await c.req.json().catch(() => null);
+  const raw = (body && typeof body === "object" ? body : {}) as {
+    rightsConfirmed?: unknown;
+    rightsSource?: unknown;
+  };
+
+  if (raw.rightsConfirmed !== true) {
+    throw new HTTPException(400, { message: "Cochez la déclaration de droits" });
+  }
+
+  const rightsSource = typeof raw.rightsSource === "string" ? raw.rightsSource.trim() : "";
+  if (rightsSource.length < MIN_RIGHTS_SOURCE_LENGTH || rightsSource.length > MAX_RIGHTS_SOURCE_LENGTH) {
+    throw new HTTPException(400, { message: "Indiquez d'où vient l'autorisation de partager" });
+  }
+
+  // Un jeu sans image propre (ou ajouté depuis le catalogue) ne se publie pas.
+  if (game.catalogId || !game.discStoredName || !game.discName || !game.discFormat) {
+    throw new HTTPException(400, { message: "Ajoutez d'abord le fichier du jeu" });
+  }
+
+  if (game.publishedId || (await CatalogGame.exists({ sourceGameId: game._id, status: "published" }))) {
+    throw new HTTPException(409, { message: "Ce jeu est déjà publié" });
+  }
+
+  const sourceDiscPath = discPath(game.discStoredName);
+  if (!(await Bun.file(sourceDiscPath).exists())) {
+    console.error(`[games] Image absente du disque à la publication : ${game.id}`);
+    throw new HTTPException(400, { message: "Ajoutez d'abord le fichier du jeu" });
+  }
+
+  const createdFiles: string[] = [];
+  const discExt = path.extname(game.discStoredName).toLowerCase() || `.${game.discFormat}`;
+  const catalogDiscName = crypto.randomUUID() + discExt;
+  const catalogDiscPath = catalogFilePath(catalogDiscName);
+
+  let catalogCoverName: string | undefined;
+  let catalogCoverMime: string | undefined;
+
+  try {
+    await linkOrCopy(sourceDiscPath, catalogDiscPath);
+    createdFiles.push(catalogDiscPath);
+
+    if (game.coverStoredName && game.coverMimeType) {
+      const sourceCoverPath = coverPath(game.coverStoredName);
+      if (await Bun.file(sourceCoverPath).exists()) {
+        const coverExt = path.extname(game.coverStoredName).toLowerCase();
+        catalogCoverName = crypto.randomUUID() + coverExt;
+        const catalogCoverPath = catalogFilePath(catalogCoverName);
+        await linkOrCopy(sourceCoverPath, catalogCoverPath);
+        createdFiles.push(catalogCoverPath);
+        catalogCoverMime = game.coverMimeType;
+      }
+    }
+
+    const entry = await CatalogGame.create({
+      publisherId: new mongoose.Types.ObjectId(sub),
+      sourceGameId: game._id,
+      title: game.title,
+      serial: game.serial,
+      genre: game.genre,
+      region: game.region,
+      year: game.year,
+      coverStoredName: catalogCoverName,
+      coverMimeType: catalogCoverMime,
+      discStoredName: catalogDiscName,
+      discName: game.discName,
+      discSize: game.discSize ?? 0,
+      discFormat: game.discFormat,
+      discCue: game.discCue,
+      rightsSource,
+      rightsDeclaredAt: new Date(),
+      status: "published",
+    });
+
+    await Game.updateOne({ _id: game._id }, { $set: { publishedId: entry._id } });
+
+    const publisher = await User.findById(sub).select("name").lean();
+    console.log(`[games] Jeu ${game.id} publié dans le catalogue : ${entry.id}`);
+    return c.json(
+      entry.toPublic({
+        viewerId: sub,
+        publisherName: publisher?.name ?? "",
+        inLibrary: false,
+      }),
+      201,
+    );
+  } catch (error) {
+    await discardFiles(createdFiles);
+    if ((error as { code?: number })?.code === 11000) {
+      throw new HTTPException(409, { message: "Ce jeu est déjà publié" });
+    }
+    throw error;
+  }
 });
 
 /** Supprime un de mes jeux, sa pochette et son image disque. */

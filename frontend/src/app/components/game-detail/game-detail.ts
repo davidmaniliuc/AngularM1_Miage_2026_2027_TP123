@@ -5,10 +5,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { CompatIconComponent } from '../compat-badge/compat-icon';
 import { COMPAT_STATUSES, CommunityCompat, Compat, Game, genreLabel, regionLabel } from '../../shared/models/game.model';
+import { CatalogGame } from '../../shared/models/catalog.model';
 import { GameService } from '../../shared/services/game.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog';
 import { GameCoverComponent } from '../game-cover/game-cover';
 import { GameFormDialogComponent } from '../game-form-dialog/game-form-dialog';
+import { PublishDialogComponent } from '../publish-dialog/publish-dialog';
 import { formatSize } from '../../shared/utils/audio-file';
 
 /** Game sheet: cover, serial, genre, region, year, favorite, with edit and delete. */
@@ -110,6 +112,23 @@ import { formatSize } from '../../shared/utils/audio-file';
                 <span class="none">Aucun</span>
               }
             </dd>
+            @if (game.publishedId || game.catalogId) {
+              <dt>Catalogue</dt>
+              <dd data-testid="catalog-status" class="catalog-cell">
+                @if (game.publishedId) {
+                  <span>Publié dans le catalogue</span>
+                  <a [routerLink]="['/games/catalog', game.publishedId]" data-testid="catalog-link">Voir la fiche</a>
+                } @else if (game.catalogId) {
+                  <span>Ajouté depuis le catalogue</span>
+                  <a [routerLink]="['/games/catalog', game.catalogId]" data-testid="catalog-link">Voir la fiche</a>
+                  @if (!game.disc) {
+                    <p class="withdrawn-note" data-testid="withdrawn-note">
+                      La fiche a été retirée du catalogue : le fichier n'est plus disponible et le jeu ne se lance plus.
+                    </p>
+                  }
+                }
+              </dd>
+            }
           </dl>
           <div class="actions">
             @if (game.disc) {
@@ -122,6 +141,11 @@ import { formatSize } from '../../shared/utils/audio-file';
             } @else {
               <button mat-flat-button type="button" data-testid="edit" (click)="edit(game)">
                 <mat-icon>edit</mat-icon>Modifier
+              </button>
+            }
+            @if (game.disc && !game.catalogId && !game.publishedId) {
+              <button mat-stroked-button type="button" data-testid="publish" (click)="publish(game)">
+                <mat-icon>public</mat-icon>Publier dans le catalogue
               </button>
             }
             <button
@@ -204,6 +228,20 @@ import { formatSize } from '../../shared/utils/audio-file';
     .community { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
     .vote { display: inline-flex; align-items: center; gap: 5px; }
     .disc-cell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+    .catalog-cell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+    .catalog-cell a { font-size: 13px; font-weight: 600; }
+    .withdrawn-note {
+      flex-basis: 100%;
+      margin: 4px 0 0;
+      padding: 8px 10px;
+      border: 1px solid color-mix(in srgb, var(--mat-sys-error) 35%, transparent);
+      border-radius: 3px;
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.45;
+    }
     .fmt {
       padding: 2px 6px;
       border: 1px solid light-dark(var(--gpc-spine), #3a3c44);
@@ -397,6 +435,15 @@ export class GameDetailComponent {
       .afterClosed()
       .subscribe((saved) => {
         if (saved) this.game.set(saved);
+      });
+  }
+
+  publish(game: Game): void {
+    this.dialog
+      .open<PublishDialogComponent, Game, CatalogGame>(PublishDialogComponent, { data: game })
+      .afterClosed()
+      .subscribe((published) => {
+        if (published) this.game.set({ ...game, publishedId: published.id });
       });
   }
 

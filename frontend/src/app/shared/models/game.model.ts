@@ -63,6 +63,10 @@ export interface Game {
   hasCover: boolean;
   /** The disc image, downloadable at GET /api/games/:id/disc. */
   disc?: GameDisc;
+  /** Added from this catalogue sheet; its disc is the sheet's while it stays published. */
+  catalogId?: string;
+  /** Published in the catalogue under this sheet. */
+  publishedId?: string;
   createdAt: string;
 }
 

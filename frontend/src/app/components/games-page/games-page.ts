@@ -2,6 +2,8 @@ import { Component, Signal, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { AuthService } from '../../shared/services/auth.service';
+import { CatalogPageComponent } from '../catalog-page/catalog-page';
 import { GamesLibraryComponent } from '../games-library/games-library';
 
 @Component({
@@ -15,11 +17,34 @@ import { GamesLibraryComponent } from '../games-library/games-library';
         <nav class="subnav" aria-label="Sections des jeux">
           <a
             routerLink="/games"
-            [class.active]="!onBios()"
-            [attr.aria-current]="onBios() ? null : 'page'"
+            data-testid="tab-library"
+            [class.active]="onLibrary()"
+            [attr.aria-current]="onLibrary() ? 'page' : null"
             >Bibliothèque</a
           >
-          <a routerLink="/games/bios" routerLinkActive="active" ariaCurrentWhenActive="page">BIOS</a>
+          <a
+            routerLink="/games/catalog"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            data-testid="tab-catalog"
+            >Catalogue</a
+          >
+          <a
+            routerLink="/games/bios"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            data-testid="tab-bios"
+            >BIOS</a
+          >
+          @if (isModerator()) {
+            <a
+              routerLink="/games/reports"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              data-testid="tab-reports"
+              >Signalements</a
+            >
+          }
         </nav>
       }
       <router-outlet (activate)="onActivate($event)" />
@@ -27,7 +52,7 @@ import { GamesLibraryComponent } from '../games-library/games-library';
   `,
   styles: `
     .summary { min-height: 1lh; margin: 8px 0 0; }
-    .subnav { display: flex; gap: 28px; margin: 14px 0 24px; border-bottom: 1px solid var(--gpc-edge); }
+    .subnav { display: flex; flex-wrap: wrap; gap: 0 28px; margin: 14px 0 24px; border-bottom: 1px solid var(--gpc-edge); }
     .subnav a { margin-bottom: -1px; padding: 10px 0; color: var(--gpc-ink-soft); font-size: 15px; font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
     .subnav a:hover { color: var(--gpc-ink); }
     .subnav a.active { color: var(--gpc-ink); border-bottom-color: var(--gpc-ink); }
@@ -35,37 +60,56 @@ import { GamesLibraryComponent } from '../games-library/games-library';
 })
 export class GamesPageComponent {
   private readonly router = inject(Router);
-  /** The library's total, shown under the title like « 27 pistes » on Musique. */
-  private readonly library = signal<{ total: Signal<number>; loaded: Signal<boolean> } | null>(null);
+  private readonly auth = inject(AuthService);
+
+  readonly isModerator = computed(() => Boolean(this.auth.currentUser()?.isModerator));
+
+  /** The active list's total, shown under the title like « 27 pistes » on Musique. */
+  private readonly summarySource = signal<{
+    total: Signal<number>;
+    loaded: Signal<boolean>;
+    unit: [string, string];
+  } | null>(null);
+
   readonly count = computed(() => {
-    const library = this.library();
-    if (!library?.loaded()) return '';
-    const total = library.total();
-    return total + (total > 1 ? ' jeux' : ' jeu');
+    const source = this.summarySource();
+    if (!source?.loaded()) return '';
+    const total = source.total();
+    return `${total} ${total > 1 ? source.unit[1] : source.unit[0]}`;
   });
 
   onActivate(component: unknown): void {
-    // The BIOS tab and a game's sheet have no total: keep the last one known.
-    if (component instanceof GamesLibraryComponent) this.library.set(component);
+    // Detail sheets, BIOS and reports have no total: keep the last one known.
+    if (component instanceof GamesLibraryComponent) {
+      this.summarySource.set({ total: component.total, loaded: component.loaded, unit: ['jeu', 'jeux'] });
+    } else if (component instanceof CatalogPageComponent) {
+      this.summarySource.set({
+        total: component.total,
+        loaded: component.loaded,
+        unit: ['jeu publié', 'jeux publiés'],
+      });
+    }
   }
 
-  /** Bibliothèque stays the active tab on a game's sheet; only /games/bios switches it. */
-  readonly onBios = toSignal(
+  private readonly url = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
       startWith(null),
-      map(() => this.router.url.startsWith('/games/bios')),
+      map(() => this.router.url),
     ),
-    { initialValue: false },
+    { initialValue: this.router.url },
   );
 
+  /** Bibliothèque stays the active tab on a game's sheet; only catalog, bios and reports switch it. */
+  readonly onLibrary = computed(() => {
+    const url = this.url();
+    return (
+      !url.startsWith('/games/catalog') &&
+      !url.startsWith('/games/bios') &&
+      !url.startsWith('/games/reports')
+    );
+  });
+
   /** Hide library header/tabs while playing so the PS1 stage owns the viewport. */
-  readonly onPlay = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      startWith(null),
-      map(() => /^\/games\/[^/]+\/play(?:\?|#|$)/.test(this.router.url)),
-    ),
-    { initialValue: false },
-  );
+  readonly onPlay = computed(() => /^\/games\/(?!(?:catalog|bios|reports)\/)[^/]+\/play(?:\?|#|$)/.test(this.url()));
 }

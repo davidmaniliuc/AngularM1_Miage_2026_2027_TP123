@@ -43,8 +43,10 @@ test("toPublic n'expose ni le hash ni les champs techniques", async () => {
     "email",
     "hasAvatar",
     "id",
+    "isModerator",
     "name",
   ]);
+  expect(publicUser.isModerator).toBe(false);
 });
 
 test("une piste référence son propriétaire et cache storedName", () => {

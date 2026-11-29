@@ -21,7 +21,9 @@ cp .env.example .env
 ```
 
 Renseigner dans `.env` l’URI MongoDB Atlas et le secret JWT. Ne jamais publier
-ce fichier ni copier un secret dans le code Angular.
+ce fichier ni copier un secret dans le code Angular. La variable facultative
+`MODERATOR_EMAILS` (adresses séparées par des virgules, défaut `demo@example.com`)
+désigne les modérateurs du catalogue.
 
 Hors de Docker, le backend a besoin de **ffmpeg** pour convertir les fichiers
 ALAC (Apple Lossless) en FLAC : `brew install ffmpeg` sur macOS,

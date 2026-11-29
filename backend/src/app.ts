@@ -10,6 +10,8 @@ import { gamesRoutes } from "./routes/games";
 import { savesRoutes } from "./routes/saves";
 import { biosRoutes } from "./routes/bios";
 import { tracksRoutes } from "./routes/tracks";
+import { catalogRoutes } from "./routes/catalog";
+import { reportsRoutes } from "./routes/reports";
 import type { AppEnv } from "./types";
 
 /**
@@ -41,6 +43,8 @@ export function createApp(): Hono<AppEnv> {
   app.route("/api/games", gamesRoutes);
   app.route("/api/games", savesRoutes);
   app.route("/api/bios", biosRoutes);
+  app.route("/api/catalog", catalogRoutes);
+  app.route("/api/reports", reportsRoutes);
 
   /** Route inconnue : réponse JSON, jamais une page HTML. */
   app.notFound((c) => c.json({ message: "Ressource inconnue" }, 404));

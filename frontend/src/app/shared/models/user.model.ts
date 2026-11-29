@@ -5,5 +5,7 @@ export interface User {
   email: string;
   /** A photo is available at GET /api/users/me/avatar. */
   hasAvatar?: boolean;
+  /** Can list reports and remove catalogue sheets. */
+  isModerator?: boolean;
   createdAt: string;
 }

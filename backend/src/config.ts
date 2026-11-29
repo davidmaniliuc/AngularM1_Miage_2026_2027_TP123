@@ -40,6 +40,21 @@ export const AVATARS_DIR = path.join(UPLOADS_DIR, "avatars");
 export const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 // Cartes mémoire et sauvegardes rapides, privées elles aussi.
 export const SAVES_DIR = path.join(UPLOADS_DIR, "saves");
+// Fichiers (disques et pochettes) des fiches publiées dans le catalogue.
+export const CATALOG_DIR = path.join(UPLOADS_DIR, "catalog");
+
+// Adresses des modérateurs du catalogue (séparées par des virgules, sans casse).
+export const MODERATOR_EMAILS: ReadonlySet<string> = new Set(
+  (process.env.MODERATOR_EMAILS ?? "demo@example.com")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
+);
+
+/** Vrai si l'adresse figure parmi les modérateurs configurés. */
+export function isModeratorEmail(email: string | undefined): boolean {
+  return Boolean(email && MODERATOR_EMAILS.has(email.trim().toLowerCase()));
+}
 
 // Une carte mémoire PS1 fait exactement 128 Ko ; un état de machine reste sous 64 Mo.
 export const MEMCARD_BYTES = 128 * 1024;

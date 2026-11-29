@@ -6,6 +6,7 @@ import {
   ALLOWED_MIME,
   AVATARS_DIR,
   BIOS_DIR,
+  CATALOG_DIR,
   COVERS_DIR,
   GAMES_DIR,
   SAVES_DIR,
@@ -20,13 +21,27 @@ import {
 export function ensureUploadsDir(): void {
   try {
     // recursive crée UPLOADS_DIR en même temps que ses sous-dossiers.
-    for (const dir of [COVERS_DIR, GAMES_DIR, BIOS_DIR, SAVES_DIR, AVATARS_DIR]) {
+    for (const dir of [COVERS_DIR, GAMES_DIR, BIOS_DIR, SAVES_DIR, AVATARS_DIR, CATALOG_DIR]) {
       fs.mkdirSync(dir, { recursive: true });
     }
     console.log(`[startup] Dossier des uploads prêt : ${UPLOADS_DIR}`);
   } catch (error) {
     console.error("[startup] Impossible de créer le dossier des uploads", error);
     throw error;
+  }
+}
+
+/**
+ * Crée un lien physique vers `src` à l'emplacement `dest`, ou recopie le fichier
+ * si le système de fichiers ne permet pas le lien. Permet à deux ressources
+ * (jeu et fiche du catalogue) de partager les octets sans dépendre l'une de l'autre.
+ */
+export async function linkOrCopy(src: string, dest: string): Promise<void> {
+  try {
+    await fsPromises.link(src, dest);
+  } catch (error) {
+    console.warn(`[upload] Lien physique impossible, copie de ${src} vers ${dest}`, error);
+    await fsPromises.copyFile(src, dest);
   }
 }
 
