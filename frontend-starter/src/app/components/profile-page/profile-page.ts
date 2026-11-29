@@ -3,9 +3,10 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../shared/services/auth.service';
+import { UserAvatarComponent } from '../user-avatar/user-avatar';
 
 @Component({
-  imports: [DatePipe, ReactiveFormsModule, MatIconModule],
+  imports: [DatePipe, ReactiveFormsModule, MatIconModule, UserAvatarComponent],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })
@@ -14,6 +15,8 @@ export class ProfilePageComponent {
   readonly saving = signal(false);
   readonly saved = signal(false);
   readonly error = signal('');
+  readonly uploading = signal(false);
+  readonly avatarError = signal('');
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
@@ -63,4 +66,45 @@ export class ProfilePageComponent {
       },
     });
   }
+
+  /** Checks format and size at once, the server checks again on its side. */
+  pickAvatar(picker: HTMLInputElement): void {
+    const file = picker.files?.[0];
+    picker.value = '';
+    if (!file) return;
+    this.avatarError.set('');
+    if (!AVATAR_TYPES.includes(file.type)) {
+      this.avatarError.set('Format non accepté (JPEG, PNG ou WebP).');
+      return;
+    }
+    if (file.size > MAX_AVATAR_SIZE) {
+      this.avatarError.set('Image trop lourde (2 Mo maximum).');
+      return;
+    }
+    this.uploading.set(true);
+    this.auth.uploadAvatar(file).subscribe({
+      next: () => this.uploading.set(false),
+      error: (error: { error?: { message?: string } }) => {
+        console.error('[ProfilePage] Photo refusée', error);
+        this.uploading.set(false);
+        this.avatarError.set(error.error?.message ?? "L'envoi de la photo a échoué. Réessayez.");
+      },
+    });
+  }
+
+  removeAvatar(): void {
+    this.uploading.set(true);
+    this.avatarError.set('');
+    this.auth.removeAvatar().subscribe({
+      next: () => this.uploading.set(false),
+      error: (error) => {
+        console.error('[ProfilePage] Photo non retirée', error);
+        this.uploading.set(false);
+        this.avatarError.set('Impossible de retirer la photo. Réessayez.');
+      },
+    });
+  }
 }
+
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;

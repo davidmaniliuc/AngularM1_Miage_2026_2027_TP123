@@ -11,6 +11,8 @@ export interface UserDoc {
   name: string;
   email: string;
   passwordHash: string;
+  avatarStoredName?: string;
+  avatarMimeType?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,6 +44,9 @@ const schema = new Schema<UserDoc, UserModel, UserMethods>(
     },
     // select:false empêche de renvoyer le hash par défaut dans les requêtes.
     passwordHash: { type: String, required: true, select: false },
+    // Le nom du fichier reste côté serveur ; seul le type sert à la réponse.
+    avatarStoredName: { type: String, select: false },
+    avatarMimeType: { type: String },
   },
   { timestamps: true },
 );
@@ -75,6 +80,8 @@ schema.method("toPublic", function toPublic(): PublicUser {
     id: this.id as string,
     name: this.name,
     email: this.email,
+    // avatarMimeType est toujours lu, contrairement au nom du fichier.
+    hasAvatar: Boolean(this.avatarMimeType),
     createdAt: this.createdAt,
   };
 });

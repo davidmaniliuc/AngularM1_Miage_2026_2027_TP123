@@ -5,10 +5,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../shared/services/auth.service';
 import { PlaybackService } from '../../shared/services/playback.service';
 import { AudioPlayerComponent } from '../audio-player/audio-player';
+import { UserAvatarComponent } from '../user-avatar/user-avatar';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, MatButtonModule, MatIconModule, AudioPlayerComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, MatButtonModule, MatIconModule, AudioPlayerComponent, UserAvatarComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

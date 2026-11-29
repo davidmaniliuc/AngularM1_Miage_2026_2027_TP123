@@ -2,6 +2,23 @@
   <div class="body">
     <h1>Mon profil</h1>
     @if (auth.currentUser(); as user) {
+      <div class="photo">
+        <app-user-avatar class="photo-img" [user]="user" data-testid="profile-avatar" />
+        <div class="photo-actions">
+          <!-- Le vrai champ fichier reste caché : le bouton l'ouvre. -->
+          <input #picker type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="pickAvatar(picker)" data-testid="avatar-input" />
+          <button type="button" [disabled]="uploading()" (click)="picker.click()">
+            {{ uploading() ? 'Envoi…' : user.hasAvatar ? 'Changer la photo' : 'Ajouter une photo' }}
+          </button>
+          @if (user.hasAvatar) {
+            <button type="button" class="ghost" [disabled]="uploading()" (click)="removeAvatar()" data-testid="avatar-remove">Retirer</button>
+          }
+          <span class="hint">JPEG, PNG ou WebP, 2 Mo maximum</span>
+        </div>
+      </div>
+      @if (avatarError()) {
+        <p class="error" role="alert"><mat-icon class="icon-fill">error</mat-icon><span>{{ avatarError() }}</span></p>
+      }
       <dl class="identity">
         <dt>Nom</dt><dd>{{ user.name }}</dd>
         <dt>Email</dt><dd>{{ user.email }}</dd>
