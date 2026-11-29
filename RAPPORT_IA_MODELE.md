@@ -514,3 +514,6 @@ Passe de finition UI (`/impeccable`) dans la direction « Le Boîtier » et corr
 
 "ici le header et tout pas bien ça fait pas trop hero/titre de web app" (capture du haut de la barre latérale : le logo au-dessus, « Cathode » en petit dessous)
 - Logo et nom mis côte à côte, nom en gros (25 px, gras, serré), et une petite ligne « PS1 · musique » en mono dessous. Au premier essai la petite ligne passait sur deux lignes, raccourcie.
+
+"PS1 · musique
+ça fait vrm trop ia" → petite ligne enlevée, il reste juste le logo et « Cathode ».
