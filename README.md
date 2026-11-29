@@ -35,7 +35,7 @@ Toutes les missions des TP1 à TP3 marchent toujours : authentification JWT, pro
 <td width="50%"><img src="screenshots/readme/fiche-jeu.png" alt="Fiche de Gran Turismo" /></td>
 </tr>
 <tr>
-<td><b>Bibliothèque</b> : jaquettes façon boîtier PS1, recherche par titre ou numéro de série, filtres région / genre, tri, favoris, pagination.</td>
+<td><b>Bibliothèque</b> : jaquettes façon boîtier PS1 (les pochettes sont trouvées toutes seules à partir du numéro de série), recherche par titre ou numéro de série, filtres région / genre, tri, favoris, pagination.</td>
 <td><b>Fiche d'un jeu</b> : numéro de série, région, année, statut dans l'émulateur (Marche, Problèmes, Ne marche pas) et ce qu'en disent les autres joueurs.</td>
 </tr>
 </table>
@@ -225,4 +225,4 @@ Le projet a été fait avec des assistants (Claude Code, et des agents Gemini en
 
 ---
 
-<sub>Les jeux de démo et leurs pochettes sont fictifs. Gran Turismo apparaît sur les captures parce qu'il vient de la bibliothèque personnelle d'un membre de l'équipe : il n'est ni fourni ni partagé par l'app. PlayStation est une marque de Sony Interactive Entertainment, ce projet n'y est pas lié.</sub>
+<sub>Sur les captures, la bibliothèque contient de vrais jeux PS1 : leurs pochettes sont récupérées par l'app sur <a href="https://github.com/xlenore/psx-covers">xlenore/psx-covers</a>, et seul Gran Turismo a un vrai disque, qui vient de la bibliothèque personnelle d'un membre de l'équipe. Aucun jeu n'est fourni ni partagé par l'app. Les jeux du catalogue public (Tactics Nova, Neon Drift…) sont des homebrews fictifs. PlayStation est une marque de Sony Interactive Entertainment, ce projet n'y est pas lié.</sub>

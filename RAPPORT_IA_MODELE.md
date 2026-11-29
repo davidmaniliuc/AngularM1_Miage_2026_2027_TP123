@@ -517,3 +517,12 @@ Passe de finition UI (`/impeccable`) dans la direction « Le Boîtier » et corr
 
 "PS1 · musique
 ça fait vrm trop ia" → petite ligne enlevée, il reste juste le logo et « Cathode ».
+
+"pour e screensot et reait tt es screesots avec e nouveu titre et update e readme et met des vraies cover de jeux dans les screenshots" (avec une nouvelle capture du salon 3D, le nouvel en-tête dessus)
+- Sa capture devient l'image du haut du README.
+- Toutes les autres captures refaites sur l'instance à part, avec « Cathode » dans la barre latérale.
+- Vraies pochettes : les homebrews de démo enlevés de la bibliothèque, remplacés par 14 vrais jeux PS1 (FF7, Crash, Spyro, MGS, Tekken 3…) saisis juste avec leur numéro de série. C'est l'app elle-même qui va chercher la pochette (#27), les 14 l'ont trouvée.
+- Le catalogue public garde les homebrews fictifs : y mettre FF7 ou MGS voudrait dire qu'on partage des jeux du commerce.
+- Problème : la capture de publication montrait Gran Turismo publié « sous licence CC BY », ce qui est faux. Refaite avec un homebrew du compte de Camille.
+- Problème : l'API isolée n'arrivait pas à joindre MongoDB sur 127.0.0.1 (OrbStack fermait la connexion), passée par `gpc-mongo.orb.local`.
+- Note en bas du README mise à jour : vraies pochettes, seul Gran Turismo a un vrai disque, catalogue fictif.
