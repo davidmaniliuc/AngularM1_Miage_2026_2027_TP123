@@ -34,6 +34,10 @@ export const COVERS_DIR = path.join(UPLOADS_DIR, "covers");
 // Les images disque des jeux et les BIOS, privés, ont chacun leur dossier.
 export const GAMES_DIR = path.join(UPLOADS_DIR, "games");
 export const BIOS_DIR = path.join(UPLOADS_DIR, "bios");
+// Photos de profil, lues seulement par leur propriétaire.
+export const AVATARS_DIR = path.join(UPLOADS_DIR, "avatars");
+// Une photo de profil s'affiche en petit : 2 Mo suffisent largement.
+export const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 // Cartes mémoire et sauvegardes rapides, privées elles aussi.
 export const SAVES_DIR = path.join(UPLOADS_DIR, "saves");
 

@@ -23,6 +23,8 @@ export interface PublicUser {
   id: string;
   name: string;
   email: string;
+  /** Une photo est disponible sur GET /users/me/avatar. */
+  hasAvatar: boolean;
   createdAt: Date;
 }
 

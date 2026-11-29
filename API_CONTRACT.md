@@ -11,6 +11,9 @@ Le contrat HTTP ne dépend pas du choix de persistance : le backend fourni utili
 | POST | `/auth/login` | `{email,password}` | `200 {token,user}` |
 | GET | `/users/me` | JWT | `200 User` |
 | PUT | `/users/me` | `{name}` + JWT | `200 User` |
+| PUT | `/users/me/avatar` | multipart : `avatar` + JWT | `200 User` |
+| GET | `/users/me/avatar` | JWT | image (JPEG, PNG ou WebP) |
+| DELETE | `/users/me/avatar` | JWT | `200 User` |
 | GET | `/tracks?page=1&limit=5&scope=mine` | JWT | `Page<Track>` |
 | POST | `/tracks` | multipart : `audio`, `title` (facultatif), `visibility` (facultatif) | `201 Track` |
 | GET | `/tracks/:id/audio` | JWT | flux audio |
@@ -22,6 +25,8 @@ Le contrat HTTP ne dépend pas du choix de persistance : le backend fourni utili
 | GET | `/games/:id` | JWT | `200 Game` |
 | PATCH | `/games/:id` | multipart : `title`, `serial`, `genre`, `region`, `year`, `favorite`, `cover`, `removeCover` | `200 Game` |
 | GET | `/games/:id/cover` | JWT | image (JPEG, PNG ou WebP) |
+| POST | `/games/:id/cover/fetch` | JWT | `200 Game` |
+| GET | `/games/:id/community` | JWT | `200 {serial,tested,issues,broken,total}` |
 | DELETE | `/games/:id` | JWT | `204` |
 
 Formats acceptés : MP3, WAV, OGG, M4A (AAC ou ALAC) et FLAC, 100 Mo maximum.
@@ -30,6 +35,16 @@ Un M4A en ALAC est converti en FLAC à l'upload : la piste renvoyée a alors
 `mimeType: "audio/flac"` et `transcodedFrom: "alac"`.
 
 Sans `title`, le titre est le tag `title` du fichier, sinon son nom.
+
+## Photo de profil (`/users/me/avatar`)
+
+`User` : `id`, `name`, `email`, `hasAvatar` (booléen), `createdAt`. La photo n'est visible que par son propriétaire (pas sur les pistes publiques).
+
+- `PUT /users/me/avatar` : formulaire multipart avec le champ `avatar`, une image JPEG, PNG ou WebP de 2 Mo maximum, reconnue par ses premiers octets. Remplace l'ancienne photo. Réponse `200` : le `User` à jour. Erreurs `400` : `"Choisissez une image"`, `"Image trop lourde (2 Mo maximum)"`, `"Format non accepté (JPEG, PNG ou WebP)"`.
+- `GET /users/me/avatar` : l'image avec `Content-Type`, `Cache-Control: private, no-cache` et `X-Content-Type-Options: nosniff`. Le front la lit en Blob (un `<img>` n'envoie pas le JWT). `404 { "message": "Aucune photo de profil" }` sans photo.
+- `DELETE /users/me/avatar` : retire la photo, `200` avec le `User` (`hasAvatar: false`).
+
+L'image n'est pas redimensionnée côté serveur : le front l'affiche en carré (`object-fit: cover`).
 
 ## Pistes privées et publiques
 
@@ -136,6 +151,37 @@ Un jeu appartient à son créateur : les autres utilisateurs ne le voient pas (`
 - `page` (défaut 1) et `limit` (défaut 24, maximum 60).
 
 Les filtres se combinent entre eux et avec la pagination ; `total` compte les jeux filtrés.
+
+### Pochettes en ligne (xlenore/psx-covers)
+
+Quand un jeu a un `serial` et pas de pochette, le serveur va chercher `https://raw.githubusercontent.com/xlenore/psx-covers/main/covers/default/<serial>.jpg` (la source du téléchargeur de DuckStation) et la garde comme une pochette envoyée à la main. Ça arrive :
+
+- à `POST /games/disc`, quand `identifyDisc` a trouvé le numéro ;
+- à `POST /games` sans `cover` ;
+- à `PATCH /games/:id` quand `serial` est envoyé et que le jeu n'a pas de pochette ;
+- avec `POST /games/:id/cover/fetch` (bouton « Chercher la pochette » de la fiche).
+
+Une pochette existante n'est jamais remplacée. Mêmes règles qu'à l'envoi (JPEG, PNG ou WebP reconnu par son contenu, 5 Mo maximum), délai de 5 s. À la création et à la modification, un échec ne change rien à la réponse : le jeu est gardé sans pochette.
+
+`POST /games/:id/cover/fetch` répond `200` avec le `Game` (`hasCover: true`), sinon :
+
+- `400 { "message": "Ajoutez d'abord le numéro de série du jeu" }` ;
+- `404 { "message": "Aucune pochette trouvée pour ce numéro de série" }` ;
+- `409 { "message": "Ce jeu a déjà une pochette" }` ;
+- `502 { "message": "Le dépôt de pochettes ne répond pas, réessayez plus tard" }` ou `"La pochette trouvée en ligne est invalide"` ;
+- `404 { "message": "Jeu inconnu" }`.
+
+Le dépôt n'a pas de licence déclarée : les pochettes restent dans la bibliothèque de chaque utilisateur et ne sont pas redistribuées.
+
+### `GET /games/:id/community` — compatibilité selon les autres joueurs
+
+Compte, chez les **autres** utilisateurs, les jeux qui ont le même `serial` et un statut `compat` testé. Un joueur qui a deux copies du jeu compte une fois par statut. Rien d'autre n'est exposé (ni nom, ni identifiant).
+
+```json
+{ "serial": "SCUS-94163", "tested": 2, "issues": 1, "broken": 0, "total": 3 }
+```
+
+Sans `serial`, tout vaut `0` et `serial` vaut `null`. `404 { "message": "Jeu inconnu" }` si le jeu n'est pas à moi.
 
 `GET /games/:id/cover` renvoie l'image avec `Content-Type`, `Cache-Control: private, max-age=86400` et `X-Content-Type-Options: nosniff`. `404 { "message": "Pochette inconnue" }` si le jeu n'a pas de pochette.
 

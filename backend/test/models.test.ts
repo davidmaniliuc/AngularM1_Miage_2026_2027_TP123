@@ -41,6 +41,7 @@ test("toPublic n'expose ni le hash ni les champs techniques", async () => {
   expect(Object.keys(publicUser).sort()).toEqual([
     "createdAt",
     "email",
+    "hasAvatar",
     "id",
     "name",
   ]);

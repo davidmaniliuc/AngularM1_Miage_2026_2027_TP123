@@ -20,7 +20,7 @@
       <div class="foot">
         <span class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="user">
-          <span class="avatar" aria-hidden="true">{{ user.name.charAt(0).toUpperCase() }}</span>
+          <app-user-avatar class="avatar" [user]="user" />
           <span class="name">{{ user.name }}</span>
         </span>
         <button mat-button type="button" class="logout" data-testid="logout" (click)="logout()">

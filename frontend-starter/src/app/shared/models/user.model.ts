@@ -3,5 +3,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  /** A photo is available at GET /api/users/me/avatar. */
+  hasAvatar?: boolean;
   createdAt: string;
 }

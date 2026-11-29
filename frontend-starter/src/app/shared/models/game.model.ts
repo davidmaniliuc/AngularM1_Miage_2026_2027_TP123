@@ -101,3 +101,12 @@ export interface GameListQuery {
   page?: number;
   limit?: number;
 }
+
+/** How other players' copies of the same serial ran (GET /api/games/:id/community). */
+export interface CommunityCompat {
+  serial: string | null;
+  tested: number;
+  issues: number;
+  broken: number;
+  total: number;
+}

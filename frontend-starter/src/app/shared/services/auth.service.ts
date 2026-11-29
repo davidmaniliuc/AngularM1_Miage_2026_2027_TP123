@@ -53,6 +53,25 @@ export class AuthService {
       .pipe(tap((user) => this.currentUser.set(user)));
   }
 
+  /** Profile photo as a Blob: an <img src> could not send the JWT. */
+  avatar() {
+    return this.http.get('/api/users/me/avatar', { responseType: 'blob' });
+  }
+
+  uploadAvatar(file: File) {
+    const body = new FormData();
+    body.append('avatar', file);
+    return this.http
+      .put<User>('/api/users/me/avatar', body)
+      .pipe(tap((user) => this.currentUser.set(user)));
+  }
+
+  removeAvatar() {
+    return this.http
+      .delete<User>('/api/users/me/avatar')
+      .pipe(tap((user) => this.currentUser.set(user)));
+  }
+
   logout(): void {
     localStorage.removeItem('gpc_token');
     this.token.set(null);
