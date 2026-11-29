@@ -507,3 +507,7 @@ Passe de finition UI (`/impeccable`) dans la direction « Le Boîtier » et corr
 - README refait : présentation, captures par partie de l'app, démarrage Docker et sans Docker, schéma de l'architecture, tests, limites, liens vers tous les documents.
 
 "ça c'est un bon screenshot" (avec une capture faite à la main d'une course de Gran Turismo dans le salon 3D) → elle remplace l'image du haut du README et celle de la partie Lecteur.
+
+"par contre je veux mettre un vrai nom pourb l'appli pas garde guitar practice"
+- L'agent a demandé quel nom, avec quatre idées (Le Salon, CRT Club, Disc Night, Cathode) → "Cathode".
+- Renommé partout où ça se voit : titre de l'onglet, barre latérale, README, DESIGN.md, PRODUCT.md, message de démarrage de l'API. Gardé l'ancien nom de la base (`guitar-practice-cloud`) et des conteneurs (`gpc-`), sinon on perdait les données existantes. ATLAS_SETUP.md est le document du prof, pas touché.

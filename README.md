@@ -2,11 +2,11 @@
 
 <img src="frontend/public/favicon.svg" width="72" alt="Logo : les quatre symboles de la manette PlayStation" />
 
-# Guitar Practice Cloud
+# Cathode
 
 **Une bibliothèque de jeux PlayStation, un émulateur dans le navigateur et une bibliothèque musicale, dans la même app.**
 
-Projet du cours d'Angular · M1 MIAGE 2026-2027 · nom du produit provisoire
+Projet du cours d'Angular · M1 MIAGE 2026-2027
 
 ![Angular 22](https://img.shields.io/badge/Angular-22-dd0031?logo=angular&logoColor=white)
 ![Bun 1.4](https://img.shields.io/badge/Bun-1.4-000?logo=bun&logoColor=white)

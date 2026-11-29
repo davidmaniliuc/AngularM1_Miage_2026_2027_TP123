@@ -1,4 +1,4 @@
-# Stack complète Guitar Practice Cloud : base + backend + frontend.
+# Stack complète Cathode : base + backend + frontend.
 # Le runtime JavaScript est Bun (image oven/bun), pas Node.
 #
 # Démarrage : docker compose up -d

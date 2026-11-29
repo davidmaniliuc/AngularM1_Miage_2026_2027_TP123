@@ -51,7 +51,7 @@ try {
   throw error;
 }
 
-console.log(`Guitar Practice Cloud API: http://localhost:${PORT}/api/health`);
+console.log(`Cathode API: http://localhost:${PORT}/api/health`);
 
 /*
  * Bun démarre automatiquement un serveur HTTP quand le module principal
