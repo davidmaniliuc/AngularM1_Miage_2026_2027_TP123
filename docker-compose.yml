@@ -75,7 +75,7 @@ services:
       bun run ng serve --host 0.0.0.0 --port 4200
       --proxy-config proxy.conf.docker.json"
     volumes:
-      - ./frontend-starter:/app
+      - ./frontend:/app
       - frontend-deps:/app/node_modules
     ports:
       - "127.0.0.1:4200:4200"

@@ -122,7 +122,7 @@ Le mode "classique" du TP reste possible. Laissez uniquement la base dans Docker
 ```bash
 docker compose up -d mongo mongo-express
 cd backend && npm install && npm start
-cd frontend-starter && npm install && npm start
+cd frontend && npm install && npm start
 ```
 
 Dans ce cas c'est le `MONGODB_URI` du `.env` (`127.0.0.1:27017`) qui s'applique,

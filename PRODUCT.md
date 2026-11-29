@@ -45,7 +45,7 @@ A student project that grew from the required guitar-practice audio app into a p
 ## Brand Commitments
 
 - Name: open (see above). Do not invent a new name without the team.
-- Existing assets: logo and favicon made of the four PlayStation button symbols in a 2x2 grid (triangle, circle / cross, square), drawn in SVG (`frontend-starter/public/favicon.svg`, inline in `app.html`).
+- Existing assets: logo and favicon made of the four PlayStation button symbols in a 2x2 grid (triangle, circle / cross, square), drawn in SVG (`frontend/public/favicon.svg`, inline in `app.html`).
 
 ## Evidence on Hand
 

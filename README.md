@@ -1,7 +1,7 @@
 # Guitar Practice Cloud — package étudiant
 
 Ce dépôt contient uniquement les ressources nécessaires aux trois TP :
-`backend/` et `frontend-starter/`, ainsi que les sujets et documents utiles.
+`backend/` et `frontend/`, ainsi que les sujets et documents utiles.
 
 ## Prérequis
 
@@ -47,7 +47,7 @@ Le backend écoute normalement sur `http://localhost:3000`.
 Dans un autre terminal :
 
 ```bash
-cd frontend-starter
+cd frontend
 npm install
 npm start
 ```
@@ -69,6 +69,6 @@ Le backend contient également ses propres consignes pour les assistants :
 Bun, TypeScript, Hono, Mongoose, MongoDB, l’authentification, les uploads,
 les logs et les tests.
 
-Les fichiers audio présents dans `frontend-starter/fichiers-audio-de-test/` sont
+Les fichiers audio présents dans `frontend/fichiers-audio-de-test/` sont
 des fixtures fournies pour les essais. Aucun fichier uploadé, dossier de
 dépendances (`node_modules`), fichier `.env` ou identifiant local n’est inclus.

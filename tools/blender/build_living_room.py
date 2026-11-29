@@ -1,4 +1,4 @@
-"""Builds frontend-starter/public/models/ps1-setup.glb from tools/blender/ps1-base.glb.
+"""Builds frontend/public/models/ps1-setup.glb from tools/blender/ps1-base.glb.
 
 Keeps the PS1 console and the controller buttons from the base model, rebuilds the
 controller shell, replaces the desk monitor-like TV with a living-room CRT TV, and
@@ -7,7 +7,7 @@ posters, jewel cases).
 
 Run headless:
   /Applications/Blender.app/Contents/MacOS/Blender -b --python tools/blender/build_living_room.py -- \
-      tools/blender/ps1-base.glb frontend-starter/public/models/ps1-setup.glb [preview.png [name=view ...]]
+      tools/blender/ps1-base.glb frontend/public/models/ps1-setup.glb [preview.png [name=view ...]]
 
 Each view is hero, tv, pad or cam:x,y,z:tx,ty,tz; several views write preview_<name>.png.
 
