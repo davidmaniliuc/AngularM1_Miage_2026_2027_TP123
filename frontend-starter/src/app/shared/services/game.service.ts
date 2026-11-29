@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Compat, Game, GameFields, GameListQuery } from '../models/game.model';
+import { CommunityCompat, Compat, Game, GameFields, GameListQuery } from '../models/game.model';
 import { Page } from '../models/page.model';
 
 /** Encapsulates all HTTP operations for games. */
@@ -67,6 +67,16 @@ export class GameService {
   /** Cover image as a Blob: an <img src> could not send the JWT. */
   cover(id: string) {
     return this.http.get(`/api/games/${id}/cover`, { responseType: 'blob' });
+  }
+
+  /** Asks the backend to download the cover of the game's serial (xlenore/psx-covers). */
+  fetchCover(id: string) {
+    return this.http.post<Game>(`/api/games/${id}/cover/fetch`, null);
+  }
+
+  /** What other players' tests of the same serial say. */
+  community(id: string) {
+    return this.http.get<CommunityCompat>(`/api/games/${id}/community`);
   }
 
   remove(id: string) {

@@ -13,8 +13,10 @@ import {
   isGenre,
   isRegion,
   type GameDoc,
+  type GameMethods,
 } from "../models/Game";
 import { coverPath, removeCover, saveCover } from "../lib/covers";
+import { fetchRemoteCover, type RemoteCoverFailure } from "../lib/remote-cover";
 import { TooLargeError, discardFiles, writeStream } from "../lib/uploads";
 import { Ps1Error, checkCue, identifyDiscFile, ps1Message } from "../lib/ps1";
 import { GAMES_DIR, MAX_GAME_SIZE } from "../config";
@@ -131,6 +133,39 @@ async function discardCover(storedName: string | undefined): Promise<void> {
   }
 }
 
+type GameDocument = mongoose.HydratedDocument<GameDoc, GameMethods>;
+
+/**
+ * Va chercher la pochette d'un jeu qui a un numéro de série et pas encore de
+ * pochette. Ne remplace jamais une pochette existante : la mise à jour ne
+ * passe que si coverStoredName est toujours absent en base.
+ */
+async function attachRemoteCover(
+  game: GameDocument,
+): Promise<{ game: GameDocument; failure?: RemoteCoverFailure | "has-cover" | "no-serial" }> {
+  if (game.coverStoredName) return { game, failure: "has-cover" };
+  if (!game.serial) return { game, failure: "no-serial" };
+
+  const remote = await fetchRemoteCover(game.serial);
+  if (!remote.ok) return { game, failure: remote.reason };
+
+  const saved = await saveCover(remote.data);
+  if (!saved) return { game, failure: "invalid" };
+
+  const updated = await Game.findOneAndUpdate(
+    { _id: game._id, coverStoredName: { $exists: false } },
+    { $set: { coverStoredName: saved.storedName, coverMimeType: saved.mimeType } },
+    { new: true },
+  ).select("+coverStoredName");
+  if (!updated) {
+    // Une pochette est arrivée entre-temps : on garde celle-là.
+    await discardCover(saved.storedName);
+    return { game, failure: "has-cover" };
+  }
+  console.log(`[games] Pochette récupérée en ligne pour ${game.serial} : ${game.id}`);
+  return { game: updated };
+}
+
 /** Champs de tri acceptés par GET /games, associés au champ MongoDB. */
 const SORT_FIELDS = { title: "title", year: "year", added: "createdAt" } as const;
 
@@ -205,8 +240,9 @@ gamesRoutes.post("/", async (c) => {
   const fields = parseFields(body, false);
   const cover = await readCover(body);
 
+  let game: GameDocument;
   try {
-    const game = await Game.create({
+    game = await Game.create({
       ownerId: new mongoose.Types.ObjectId(sub),
       title: fields.title,
       serial: fields.serial,
@@ -218,11 +254,18 @@ gamesRoutes.post("/", async (c) => {
       coverMimeType: cover?.mimeType,
     });
     console.log(`[games] Jeu créé : ${game.id}`);
-    return c.json(game.toPublic(), 201);
   } catch (error) {
     await discardCover(cover?.storedName);
     throw error;
   }
+  // Sans pochette envoyée, on tente celle du numéro de série ; un échec ne bloque pas.
+  const { game: withCover } = cover
+    ? { game }
+    : await attachRemoteCover(game).catch((error) => {
+        console.error(`[games] Pochette en ligne impossible pour ${game.id}`, error);
+        return { game };
+      });
+  return c.json(withCover.toPublic(), 201);
 });
 
 /** Chemin absolu de l'image disque d'un jeu. */
@@ -325,7 +368,12 @@ gamesRoutes.post("/disc", async (c) => {
       discCue: cue,
     });
     console.log(`[games] Jeu créé depuis son image : ${game.id} (${identity.serial ?? "sans numéro"})`);
-    return c.json(game.toPublic(), 201);
+    // Le jeu est créé : un échec de la pochette ne doit plus le supprimer.
+    const { game: withCover } = await attachRemoteCover(game).catch((error) => {
+      console.error(`[games] Pochette en ligne impossible pour ${game.id}`, error);
+      return { game };
+    });
+    return c.json(withCover.toPublic(), 201);
   } catch (error) {
     await discardFiles([filePath]);
     throw error;
@@ -384,6 +432,14 @@ gamesRoutes.patch("/:id", async (c) => {
 
     if (cover || removeCurrent) await discardCover(existing.coverStoredName);
     console.log(`[games] Jeu modifié : ${id}`);
+    // Un numéro de série ajouté à un jeu sans pochette : on tente celle du dépôt.
+    if (fields.serial && !removeCurrent && !game.coverStoredName) {
+      const { game: withCover } = await attachRemoteCover(game).catch((error) => {
+        console.error(`[games] Pochette en ligne impossible pour ${id}`, error);
+        return { game };
+      });
+      return c.json(withCover.toPublic());
+    }
     return c.json(game.toPublic());
   } catch (error) {
     await discardCover(cover?.storedName);
@@ -412,6 +468,64 @@ gamesRoutes.get("/:id/cover", async (c) => {
   c.header("Cache-Control", "private, max-age=86400");
   c.header("X-Content-Type-Options", "nosniff");
   return c.body(file.stream());
+});
+
+const REMOTE_COVER_ERRORS: Record<RemoteCoverFailure | "has-cover" | "no-serial", [400 | 404 | 409 | 502, string]> = {
+  "no-serial": [400, "Ajoutez d'abord le numéro de série du jeu"],
+  "has-cover": [409, "Ce jeu a déjà une pochette"],
+  "not-found": [404, "Aucune pochette trouvée pour ce numéro de série"],
+  invalid: [502, "La pochette trouvée en ligne est invalide"],
+  unreachable: [502, "Le dépôt de pochettes ne répond pas, réessayez plus tard"],
+};
+
+/** Récupère en ligne la pochette d'un de mes jeux, d'après son numéro de série. */
+gamesRoutes.post("/:id/cover/fetch", async (c) => {
+  const { sub } = c.get("auth");
+  const id = c.req.param("id");
+  if (!mongoose.isValidObjectId(id)) throw notFound();
+
+  const game = await Game.findOne({ _id: id, ownerId: sub }).select("+coverStoredName");
+  if (!game) throw notFound();
+
+  const { game: updated, failure } = await attachRemoteCover(game);
+  if (failure) {
+    const [status, message] = REMOTE_COVER_ERRORS[failure];
+    throw new HTTPException(status, { message });
+  }
+  return c.json(updated.toPublic());
+});
+
+/**
+ * Ce que les autres joueurs disent du même jeu (même numéro de série) : le
+ * nombre de bibliothèques où il marche, a des problèmes ou ne marche pas.
+ * Mon propre statut n'est pas compté, et rien d'autre n'est exposé.
+ */
+gamesRoutes.get("/:id/community", async (c) => {
+  const { sub } = c.get("auth");
+  const id = c.req.param("id");
+  if (!mongoose.isValidObjectId(id)) throw notFound();
+
+  const game = await Game.findOne({ _id: id, ownerId: sub });
+  if (!game) throw notFound();
+
+  const counts = { tested: 0, issues: 0, broken: 0 };
+  if (game.serial) {
+    const groups = await Game.aggregate<{ _id: keyof typeof counts; count: number }>([
+      {
+        $match: {
+          serial: game.serial,
+          ownerId: { $ne: new mongoose.Types.ObjectId(sub) },
+          compat: { $in: ["tested", "issues", "broken"] },
+        },
+      },
+      // Un joueur qui a deux copies du jeu ne compte qu'une fois par statut.
+      { $group: { _id: { compat: "$compat", owner: "$ownerId" } } },
+      { $group: { _id: "$_id.compat", count: { $sum: 1 } } },
+    ]);
+    for (const group of groups) counts[group._id] = group.count;
+  }
+
+  return c.json({ serial: game.serial ?? null, ...counts, total: counts.tested + counts.issues + counts.broken });
 });
 
 /** Envoie l'image disque d'un de mes jeux. */

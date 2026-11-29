@@ -14,3 +14,13 @@ process.env.JWT_SECRET = "secret-de-test-non-utilise-en-production";
 
 // Les uploads des tests n'atterrissent jamais dans backend/data/uploads.
 process.env.UPLOADS_DIR = path.join(os.tmpdir(), "gpc-test-uploads");
+
+/*
+ * Aucun test ne sort sur Internet : par défaut, le dépôt de pochettes
+ * (lib/remote-cover.ts) répond 404. Un test qui en a besoin remplace fetch.
+ */
+const realFetch = globalThis.fetch;
+globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) =>
+  String(input instanceof Request ? input.url : input).startsWith("https://raw.githubusercontent.com/")
+    ? Promise.resolve(new Response(null, { status: 404 }))
+    : realFetch(input, init)) as typeof fetch;

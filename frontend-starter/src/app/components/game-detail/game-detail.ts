@@ -1,10 +1,10 @@
-import { Component, inject, linkedSignal, signal } from '@angular/core';
+import { Component, effect, inject, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { CompatIconComponent } from '../compat-badge/compat-icon';
-import { COMPAT_STATUSES, Compat, Game, genreLabel, regionLabel } from '../../shared/models/game.model';
+import { COMPAT_STATUSES, CommunityCompat, Compat, Game, genreLabel, regionLabel } from '../../shared/models/game.model';
 import { GameService } from '../../shared/services/game.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog';
 import { GameCoverComponent } from '../game-cover/game-cover';
@@ -35,12 +35,19 @@ import { formatSize } from '../../shared/utils/audio-file';
         </div>
       }
       <article class="sheet">
+        <div class="cover-col">
         <div class="case">
           <span class="spine" aria-hidden="true">
             <span class="serial">{{ game.serial || 'PS1' }}</span>
             @if (game.region) { <span class="region">{{ game.region.toUpperCase() }}</span> }
           </span>
           <app-game-cover [game]="game" [alt]="'Pochette de ' + game.title" />
+        </div>
+        @if (!game.hasCover && game.serial) {
+          <button mat-stroked-button type="button" class="fetch-cover" data-testid="fetch-cover" [disabled]="fetchingCover()" (click)="fetchCover(game)">
+            <mat-icon>image_search</mat-icon>{{ fetchingCover() ? 'Recherche…' : 'Chercher la pochette' }}
+          </button>
+        }
         </div>
         <div class="info">
           <h2>{{ game.title }}</h2>
@@ -72,6 +79,26 @@ import { formatSize } from '../../shared/utils/audio-file';
                   </label>
                 }
               </div>
+            </dd>
+            <dt>Autres joueurs</dt>
+            <dd data-testid="community" class="community">
+              @if (!game.serial) {
+                <span class="none">Ajoutez le numéro de série pour comparer</span>
+              } @else if (community(); as votes) {
+                @if (votes.total === 0) {
+                  <span class="none">Personne d'autre ne l'a encore testé</span>
+                } @else {
+                  @for (item of communityItems; track item.value) {
+                    @if (votes[item.value] > 0) {
+                      <span class="vote" [attr.data-compat]="item.value">
+                        <app-compat-icon [compat]="item.value" />{{ votes[item.value] }} {{ item.label }}
+                      </span>
+                    }
+                  }
+                }
+              } @else {
+                <span class="none">…</span>
+              }
             </dd>
             <dt>Fichier du jeu</dt>
             <dd data-testid="disc" class="disc-cell">
@@ -172,6 +199,10 @@ import { formatSize } from '../../shared/utils/audio-file';
     dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
     dd.mono { font-weight: 500; }
     dd.compat { padding: 6px 0; }
+    .cover-col { display: grid; gap: 10px; }
+    .fetch-cover { justify-self: start; }
+    .community { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+    .vote { display: inline-flex; align-items: center; gap: 5px; }
     .disc-cell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
     .fmt {
       padding: 2px 6px;
@@ -284,6 +315,13 @@ export class GameDetailComponent {
   readonly savingCompat = signal(false);
   /** The segment shown: moves at once, comes back if the server refuses. */
   readonly shownCompat = linkedSignal(() => this.game()?.compat);
+  readonly fetchingCover = signal(false);
+  readonly community = signal<CommunityCompat | undefined>(undefined);
+  readonly communityItems = [
+    { value: 'tested', label: 'marche' },
+    { value: 'issues', label: 'problèmes' },
+    { value: 'broken', label: 'ne marche pas' },
+  ] as const;
 
   constructor() {
     const id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
@@ -292,6 +330,36 @@ export class GameDetailComponent {
       error: (error) => {
         console.error('[GameDetail] Chargement impossible', error);
         this.notFound.set('Jeu introuvable.');
+      },
+    });
+
+    // Other players' results, reloaded when the serial changes.
+    let loadedFor: string | undefined;
+    effect(() => {
+      const game = this.game();
+      const key = game?.serial ? `${game.id}:${game.serial}` : undefined;
+      if (!game || key === loadedFor) return;
+      loadedFor = key;
+      this.community.set(undefined);
+      if (!key) return;
+      this.service.community(game.id).subscribe({
+        next: (votes) => this.community.set(votes),
+        error: (error) => console.warn('[GameDetail] Avis des autres joueurs indisponibles', error),
+      });
+    });
+  }
+
+  fetchCover(game: Game): void {
+    this.fetchingCover.set(true);
+    this.service.fetchCover(game.id).subscribe({
+      next: (updated) => {
+        this.fetchingCover.set(false);
+        this.game.set(updated);
+      },
+      error: (error: { error?: { message?: string } }) => {
+        this.fetchingCover.set(false);
+        console.error('[GameDetail] Pochette en ligne impossible', error);
+        this.actionError.set(error.error?.message ?? 'Impossible de récupérer la pochette. Réessayez.');
       },
     });
   }
