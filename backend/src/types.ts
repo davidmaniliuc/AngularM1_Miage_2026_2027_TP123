@@ -25,6 +25,8 @@ export interface PublicUser {
   email: string;
   /** Une photo est disponible sur GET /users/me/avatar. */
   hasAvatar: boolean;
+  /** Vrai si l'adresse figure dans MODERATOR_EMAILS. */
+  isModerator: boolean;
   createdAt: Date;
 }
 
@@ -68,6 +70,10 @@ export interface PublicGame {
   hasCover: boolean;
   /** L'image disque, téléchargeable sur GET /games/:id/disc. */
   disc?: PublicDisc;
+  /** Fiche du catalogue depuis laquelle ce jeu a été ajouté à la bibliothèque. */
+  catalogId?: string;
+  /** Fiche publiée dans le catalogue si ce jeu est actuellement publié. */
+  publishedId?: string;
   createdAt: Date;
 }
 
@@ -79,6 +85,35 @@ export interface PublicDisc {
   format: "chd" | "bin";
   /** Le .cue envoyé avec un .bin, à repasser à loadDisc. */
   cue?: string;
+}
+
+/** Fiche publique d'un jeu dans le catalogue (jamais de nom stocké ni publisherId). */
+export interface PublicCatalogGame {
+  id: string;
+  title: string;
+  serial?: string;
+  genre?: string;
+  region?: string;
+  year?: number;
+  hasCover: boolean;
+  disc: PublicDisc;
+  publisherName: string;
+  mine: boolean;
+  inLibrary: boolean;
+  rightsSource: string;
+  publishedAt: Date;
+}
+
+/** Signalement d'une fiche du catalogue, exposé aux modérateurs et à son auteur à la création. */
+export interface PublicReport {
+  id: string;
+  catalogId: string;
+  catalogTitle: string;
+  reason: "rights" | "wrong" | "other";
+  message?: string;
+  reporterName: string;
+  status: "open" | "dismissed" | "actioned";
+  createdAt: Date;
 }
 
 /** Champs d'un BIOS qu'une réponse HTTP peut exposer (jamais storedName). */

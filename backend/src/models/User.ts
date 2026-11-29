@@ -1,5 +1,6 @@
 import mongoose, { Schema, type Model, type HydratedDocument } from "mongoose";
 import bcrypt from "bcryptjs";
+import { isModeratorEmail } from "../config";
 import type { PublicUser } from "../types";
 
 /*
@@ -82,6 +83,7 @@ schema.method("toPublic", function toPublic(): PublicUser {
     email: this.email,
     // avatarMimeType est toujours lu, contrairement au nom du fichier.
     hasAvatar: Boolean(this.avatarMimeType),
+    isModerator: isModeratorEmail(this.email),
     createdAt: this.createdAt,
   };
 });

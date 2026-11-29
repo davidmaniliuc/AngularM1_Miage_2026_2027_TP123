@@ -66,6 +66,8 @@ export interface GameDoc {
   discSize?: number;
   discFormat?: DiscFormat;
   discCue?: string;
+  catalogId?: mongoose.Types.ObjectId;
+  publishedId?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -94,11 +96,19 @@ const schema = new Schema<GameDoc, GameModel, GameMethods>(
     discSize: { type: Number },
     discFormat: { type: String, enum: DISC_FORMATS },
     discCue: { type: String },
+    // Fiche du catalogue dont ce jeu est une copie dans ma bibliothèque.
+    catalogId: { type: Schema.Types.ObjectId, ref: "CatalogGame", index: true },
+    // Fiche publiée dans le catalogue lorsque ce jeu est actuellement partagé.
+    publishedId: { type: Schema.Types.ObjectId, ref: "CatalogGame" },
   },
   { timestamps: true },
 );
 
 schema.index({ ownerId: 1, createdAt: -1 });
+schema.index(
+  { ownerId: 1, catalogId: 1 },
+  { unique: true, partialFilterExpression: { catalogId: { $exists: true } } },
+);
 
 schema.method("toPublic", function toPublic(): PublicGame {
   return {
@@ -117,6 +127,8 @@ schema.method("toPublic", function toPublic(): PublicGame {
       this.discName && this.discFormat
         ? { name: this.discName, size: this.discSize ?? 0, format: this.discFormat, cue: this.discCue }
         : undefined,
+    catalogId: this.catalogId ? String(this.catalogId) : undefined,
+    publishedId: this.publishedId ? String(this.publishedId) : undefined,
     createdAt: this.createdAt,
   };
 });

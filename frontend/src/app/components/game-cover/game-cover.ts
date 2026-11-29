@@ -1,12 +1,12 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
-import { Game } from '../../shared/models/game.model';
+import { CatalogService } from '../../shared/services/catalog.service';
 import { GameService } from '../../shared/services/game.service';
 import { nearViewport } from '../../shared/utils/visible';
 
 /**
- * Cover image of a game, fetched as a Blob because <img src> cannot send the
- * JWT, only once the cover is near the screen. Shows the default image
- * without a cover, while loading, or on error.
+ * Cover image of a game or catalogue sheet, fetched as a Blob because <img src>
+ * cannot send the JWT, only once the cover is near the screen. Shows the default
+ * image without a cover, while loading, or on error.
  */
 @Component({
   selector: 'app-game-cover',
@@ -17,9 +17,11 @@ import { nearViewport } from '../../shared/utils/visible';
   `,
 })
 export class GameCoverComponent {
-  private readonly service = inject(GameService);
+  private readonly games = inject(GameService);
+  private readonly catalog = inject(CatalogService);
 
-  readonly game = input.required<Game>();
+  readonly game = input.required<{ id: string; hasCover: boolean }>();
+  readonly source = input<'game' | 'catalog'>('game');
   readonly alt = input('');
   readonly defaultSrc = '/game-placeholder.svg';
   readonly url = signal<string | null>(null);
@@ -28,11 +30,13 @@ export class GameCoverComponent {
   constructor() {
     effect((onCleanup) => {
       const game = this.game();
+      const source = this.source();
       this.url.set(null);
       if (!game.hasCover || !this.visible()) return;
 
       let objectUrl: string | undefined;
-      const subscription = this.service.cover(game.id).subscribe({
+      const request = source === 'catalog' ? this.catalog.cover(game.id) : this.games.cover(game.id);
+      const subscription = request.subscribe({
         next: (blob) => {
           objectUrl = URL.createObjectURL(blob);
           this.url.set(objectUrl);

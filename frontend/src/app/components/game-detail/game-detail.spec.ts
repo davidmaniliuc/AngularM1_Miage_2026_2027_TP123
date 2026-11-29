@@ -2,8 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { of } from 'rxjs';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { GameDetailComponent } from './game-detail';
+import { CatalogGame } from '../../shared/models/catalog.model';
 import { Game } from '../../shared/models/game.model';
 
 describe('GameDetailComponent', () => {
@@ -156,5 +159,81 @@ describe('GameDetailComponent', () => {
   it('hides the fetch button without a serial or with a cover', () => {
     const { element } = open({ ...game, serial: undefined });
     expect(element.querySelector('[data-testid="fetch-cover"]')).toBeNull();
+  });
+
+  it('shows the publish button only for an owned game with a disc that is not published or from the catalogue', () => {
+    // No disc -> hidden
+    const noDisc = open();
+    expect(noDisc.element.querySelector('[data-testid="publish"]')).toBeNull();
+
+    // Has own disc -> visible
+    const withDisc = open({ ...game, disc: { name: 'ff7.chd', size: 1000, format: 'chd' } });
+    expect(withDisc.element.querySelector('[data-testid="publish"]')).not.toBeNull();
+
+    // Added from catalogue -> hidden
+    const fromCatalog = open({
+      ...game,
+      disc: { name: 'ff7.chd', size: 1000, format: 'chd' },
+      catalogId: 'c1',
+    });
+    expect(fromCatalog.element.querySelector('[data-testid="publish"]')).toBeNull();
+
+    // Already published -> hidden
+    const published = open({
+      ...game,
+      disc: { name: 'ff7.chd', size: 1000, format: 'chd' },
+      publishedId: 'c2',
+    });
+    expect(published.element.querySelector('[data-testid="publish"]')).toBeNull();
+  });
+
+  it('updates the game with publishedId after closing the publish dialog', () => {
+    const dialog = TestBed.inject(MatDialog);
+    const created: CatalogGame = {
+      id: 'c9',
+      title: 'Final Fantasy VII',
+      hasCover: false,
+      disc: { name: 'ff7.chd', size: 1000, format: 'chd' },
+      publisherName: 'Alice',
+      mine: true,
+      inLibrary: false,
+      rightsSource: 'Homebrew',
+      publishedAt: '2026-11-29T10:00:00.000Z',
+    };
+    vi.spyOn(dialog, 'open').mockReturnValue({ afterClosed: () => of(created) } as MatDialogRef<unknown>);
+
+    const { fixture, element } = open({ ...game, disc: { name: 'ff7.chd', size: 1000, format: 'chd' } });
+    element.querySelector<HTMLButtonElement>('[data-testid="publish"]')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('[data-testid="publish"]')).toBeNull();
+    expect(element.querySelector('[data-testid="catalog-status"]')?.textContent).toContain('Publié dans le catalogue');
+    expect(element.querySelector<HTMLAnchorElement>('[data-testid="catalog-link"]')?.getAttribute('href')).toBe(
+      '/games/catalog/c9',
+    );
+  });
+
+  it('shows the catalogue origin link and explains when the sheet was withdrawn and the disc is gone', () => {
+    const active = open({
+      ...game,
+      catalogId: 'c5',
+      disc: { name: 'ff7.chd', size: 1000, format: 'chd' },
+    });
+    expect(active.element.querySelector('[data-testid="catalog-status"]')?.textContent).toContain(
+      'Ajouté depuis le catalogue',
+    );
+    expect(active.element.querySelector<HTMLAnchorElement>('[data-testid="catalog-link"]')?.getAttribute('href')).toBe(
+      '/games/catalog/c5',
+    );
+    expect(active.element.querySelector('[data-testid="withdrawn-note"]')).toBeNull();
+
+    const withdrawn = open({ ...game, catalogId: 'c5', disc: undefined });
+    expect(withdrawn.element.querySelector('[data-testid="withdrawn-note"]')?.textContent).toContain(
+      'retirée du catalogue',
+    );
+    expect(withdrawn.element.querySelector('[data-testid="withdrawn-note"]')?.textContent).toContain(
+      'ne se lance plus',
+    );
+    expect(withdrawn.element.querySelector('[data-testid="play"]')).toBeNull();
   });
 });
