@@ -528,3 +528,13 @@ Passe de finition UI (`/impeccable`) dans la direction « Le Boîtier » et corr
 - Note en bas du README mise à jour : vraies pochettes, seul Gran Turismo a un vrai disque, catalogue fictif.
 
 "merge les PR" → #30 (catalogue) puis #31 (README) fusionnées dans main.
+
+"tu peux ra jouter un tag dans le repo comme a le fin du tp 1,2,3 comme ça le prof peut savoir c'est ou le preiser rendu et le 2ème et rajoute la lien du tag dans le readme"
+- Tag `rendu-1` sur le dernier commit avant le début du projet (« feat: tp3 et autres améliorations »), tag `rendu-2` sur main.
+- Partie « Rendus » ajoutée en haut du README avec les liens vers les deux tags et vers la comparaison entre les deux.
+- La fusion de la PR a été bloquée par les permissions de l'agent → "merge le tag" → PR #32 fusionnée, `rendu-2` posé.
+
+"dire que le rendu 1 c'est juste david maniliuc et le 2ème c'est david maniliuc et charle axelle essaga" → colonne « Auteurs » ajoutée au tableau des rendus. L'agent a signalé que la branche s'appelle « Charles » et a demandé de vérifier l'orthographe → "fait le" → PR #33 fusionnée, `rendu-2` déplacé sur le nouveau commit.
+
+"rauote es viéos dans le readme stpp" (avec deux liens Google Drive) → partie « Vidéos » ajoutée sous les rendus : la présentation du projet et le salon 3D.
+- Problème : les ajouts au rapport des trois dernières étapes n'avaient pas été écrits (`cat` lance `bat` dans le shell, qui plantait). Remis ici.
