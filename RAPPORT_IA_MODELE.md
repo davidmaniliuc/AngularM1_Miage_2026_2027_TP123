@@ -526,3 +526,5 @@ Passe de finition UI (`/impeccable`) dans la direction « Le Boîtier » et corr
 - Problème : la capture de publication montrait Gran Turismo publié « sous licence CC BY », ce qui est faux. Refaite avec un homebrew du compte de Camille.
 - Problème : l'API isolée n'arrivait pas à joindre MongoDB sur 127.0.0.1 (OrbStack fermait la connexion), passée par `gpc-mongo.orb.local`.
 - Note en bas du README mise à jour : vraies pochettes, seul Gran Turismo a un vrai disque, catalogue fictif.
+
+"merge les PR" → #30 (catalogue) puis #31 (README) fusionnées dans main.
