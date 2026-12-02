@@ -36,7 +36,7 @@ Ce qui a changé entre les deux : [comparer `rendu-1` et `rendu-2`](https://gith
 
 ## Vidéos
 
-- [Présentation du projet Cathode](https://drive.google.com/file/d/1orBhj4Wp1wb0eqPt9aIKMtdyALXdw58W/view?usp=sharing)
+- [Présentation du projet Cathode](https://drive.google.com/file/d/1s55LRXZMxIibfEspPr8l2p49QwKMLFJk/view?usp=sharing)
 - [Le salon 3D avec un jeu PS1 lancé](https://drive.google.com/file/d/1c9ela1WuKuYaRHV0RLmrUtju-Xw6rLmu/view?usp=sharing)
 
 ## Ce qu'on peut faire

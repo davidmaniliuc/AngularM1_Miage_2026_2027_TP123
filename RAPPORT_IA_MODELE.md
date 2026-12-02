@@ -538,3 +538,5 @@ Passe de finition UI (`/impeccable`) dans la direction « Le Boîtier » et corr
 
 "rauote es viéos dans le readme stpp" (avec deux liens Google Drive) → partie « Vidéos » ajoutée sous les rendus : la présentation du projet et le salon 3D.
 - Problème : les ajouts au rapport des trois dernières étapes n'avaient pas été écrits (`cat` lance `bat` dans le shell, qui plantait). Remis ici.
+
+"c'est le mausvais lien pour la presantation" (avec un nouveau lien) → lien de la vidéo de présentation remplacé dans le README.
