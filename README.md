@@ -27,10 +27,10 @@ Toutes les missions des TP1 à TP3 marchent toujours : authentification JWT, pro
 
 ## Rendus
 
-| Tag | Contenu |
-|---|---|
-| [`rendu-1`](https://github.com/davidmaniliuc/AngularM1_Miage_2026_2027_TP123/tree/rendu-1) | fin des TP1, TP2 et TP3 |
-| [`rendu-2`](https://github.com/davidmaniliuc/AngularM1_Miage_2026_2027_TP123/tree/rendu-2) | projet final (Cathode), ce README |
+| Tag | Contenu | Auteurs |
+|---|---|---|
+| [`rendu-1`](https://github.com/davidmaniliuc/AngularM1_Miage_2026_2027_TP123/tree/rendu-1) | fin des TP1, TP2 et TP3 | David Maniliuc |
+| [`rendu-2`](https://github.com/davidmaniliuc/AngularM1_Miage_2026_2027_TP123/tree/rendu-2) | projet final (Cathode), ce README | David Maniliuc et Charle Axelle Essaga |
 
 Ce qui a changé entre les deux : [comparer `rendu-1` et `rendu-2`](https://github.com/davidmaniliuc/AngularM1_Miage_2026_2027_TP123/compare/rendu-1...rendu-2).
 
