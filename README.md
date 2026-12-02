@@ -25,6 +25,15 @@ Le sujet partait d'une app pour s'entraîner à la guitare (comptes, upload de p
 
 Toutes les missions des TP1 à TP3 marchent toujours : authentification JWT, profil, liste paginée, upload avec progression, suppression avec confirmation, lecture audio.
 
+## Rendus
+
+| Tag | Contenu |
+|---|---|
+| [`rendu-1`](https://github.com/davidmaniliuc/AngularM1_Miage_2026_2027_TP123/tree/rendu-1) | fin des TP1, TP2 et TP3 |
+| [`rendu-2`](https://github.com/davidmaniliuc/AngularM1_Miage_2026_2027_TP123/tree/rendu-2) | projet final (Cathode), ce README |
+
+Ce qui a changé entre les deux : [comparer `rendu-1` et `rendu-2`](https://github.com/davidmaniliuc/AngularM1_Miage_2026_2027_TP123/compare/rendu-1...rendu-2).
+
 ## Ce qu'on peut faire
 
 ### 🎮 Jeux
