@@ -34,6 +34,11 @@ Toutes les missions des TP1 à TP3 marchent toujours : authentification JWT, pro
 
 Ce qui a changé entre les deux : [comparer `rendu-1` et `rendu-2`](https://github.com/davidmaniliuc/AngularM1_Miage_2026_2027_TP123/compare/rendu-1...rendu-2).
 
+## Vidéos
+
+- [Présentation du projet Cathode](https://drive.google.com/file/d/1orBhj4Wp1wb0eqPt9aIKMtdyALXdw58W/view?usp=sharing)
+- [Le salon 3D avec un jeu PS1 lancé](https://drive.google.com/file/d/1c9ela1WuKuYaRHV0RLmrUtju-Xw6rLmu/view?usp=sharing)
+
 ## Ce qu'on peut faire
 
 ### 🎮 Jeux
